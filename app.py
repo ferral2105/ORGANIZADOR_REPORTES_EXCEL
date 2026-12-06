@@ -265,7 +265,7 @@ def _render_header() -> None:
         if os.path.isfile(logo_llamkasun):
             st.image(logo_llamkasun, width=210)
     with col_c:
-        st.markdown(
+        st.html(
             """
             <div style="text-align:center; padding: 4px 8px;">
                 <h1 style="margin:0; color:#1B365D; font-size:1.85rem; font-weight:800; letter-spacing:0.4px;">
@@ -275,17 +275,13 @@ def _render_header() -> None:
                     Herramienta para la organización, estructuración y generación de reportes institucionales
                 </p>
             </div>
-            """,
-            unsafe_allow_html=True,
+            """
         )
     with col_r:
         if os.path.isfile(logo_mtpe):
             st.image(logo_mtpe, width=240)
 
-    st.markdown(
-        '<hr style="margin:6px 0 16px 0; border:none; border-top:2px solid #1B365D;">',
-        unsafe_allow_html=True,
-    )
+    st.html('<hr style="margin:6px 0 16px 0; border:none; border-top:2px solid #1B365D;">')
 
 
 def _render_upload_section() -> None:
@@ -692,11 +688,11 @@ def _render_preview_and_export() -> None:
     ]
     preview_table_rows = []
     for row_idx, row in enumerate(raw_preview, start=1):
-        out_row = [row_idx] if include_correlativo else []
+        out_row = [str(row_idx)] if include_correlativo else []
         for c in selected:
             idx = c["col_index"]
             val = row.get(str(idx), "") if isinstance(row, dict) else ""
-            out_row.append("" if val is None else val)
+            out_row.append("" if val is None else str(val))
         preview_table_rows.append(out_row)
 
     # Asegurar nombres de columna únicos en la vista previa si el usuario repitió un encabezado final
@@ -716,7 +712,7 @@ def _render_preview_and_export() -> None:
     theme_id = st.session_state.options.get("tema", "llamkasun")
     theme_cfg = THEMES.get(theme_id, THEMES["llamkasun"])
 
-    st.markdown(
+    st.html(
         f"""
         <div style="border-radius:8px; overflow:hidden; border:1px solid #{theme_cfg['header_border']}; margin-bottom:10px;">
             <div style="background:#{theme_cfg['banner_fill']}; color:#{theme_cfg['banner_font']}; padding:8px 14px; font-weight:700; font-size:0.95rem;">
@@ -729,24 +725,17 @@ def _render_preview_and_export() -> None:
                 <span><strong>Fila alterna:</strong> <span style="display:inline-block;width:12px;height:12px;background:#{theme_cfg['zebra_fill']};border:1px solid #{theme_cfg['data_border']};vertical-align:middle;"></span></span>
             </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
     preview_df = pd.DataFrame(preview_table_rows, columns=unique_headers)
-    zebra_on = bool(st.session_state.options.get("zebra_striping", True))
-    zebra_hex = f"#{theme_cfg['zebra_fill']}"
-
-    def _style_preview_row(row: pd.Series) -> list[str]:
-        bg = zebra_hex if (zebra_on and row.name % 2 == 1) else "#FFFFFF"
-        return [f"background-color: {bg}; color: #1E293B;" for _ in row]
-
-    st.dataframe(
-        preview_df.style.apply(_style_preview_row, axis=1),
-        use_container_width=True,
-        hide_index=True,
-        key="reporte_final_preview_df",
-    )
+    with st.container():
+        st.dataframe(
+            preview_df,
+            use_container_width=True,
+            hide_index=True,
+            key="reporte_final_preview_df",
+        )
 
     export_options = copy.deepcopy(st.session_state.options)
     export_options["profile_name"] = current_cfg.get("nombre", "FORMATO RD")
@@ -834,7 +823,7 @@ def _render_preview_and_export() -> None:
 
 @st.dialog("Acerca del Sistema")
 def _show_about_dialog() -> None:
-    st.markdown(
+    st.html(
         """
         <div style="border-radius:10px; overflow:hidden; border:1px solid #CBD5E1; background:#FFFFFF; width:100%; box-sizing:border-box;">
             <div style="background:#1B365D; color:#FFFFFF; padding:11px 16px; font-weight:700; font-size:0.95rem; text-align:center; letter-spacing:0.3px;">
@@ -876,8 +865,7 @@ def _show_about_dialog() -> None:
                 </div>
             </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
     st.write("")
     _, c_ok, _ = st.columns([1.2, 1.2, 1.2])
@@ -887,7 +875,7 @@ def _show_about_dialog() -> None:
 
 
 def _render_about_footer() -> None:
-    st.markdown(
+    st.html(
         """
         <style>
         .st-key-about_system_btn {
@@ -910,8 +898,7 @@ def _render_about_footer() -> None:
             border-color: #1B365D !important;
         }
         </style>
-        """,
-        unsafe_allow_html=True,
+        """
     )
     st.divider()
     _, col_about = st.columns([3.5, 1.5])
@@ -927,13 +914,20 @@ def main() -> None:
         layout="wide",
     )
     _init_session_state()
-    _render_header()
-    _render_upload_section()
-    _render_config_manager()
-    if st.session_state.inspected:
-        _render_columns_editor()
-        _render_preview_and_export()
-    _render_about_footer()
+    with st.container():
+        _render_header()
+    with st.container():
+        _render_upload_section()
+    with st.container():
+        _render_config_manager()
+    with st.container():
+        if st.session_state.inspected:
+            _render_columns_editor()
+    with st.container():
+        if st.session_state.inspected:
+            _render_preview_and_export()
+    with st.container():
+        _render_about_footer()
 
 
 if __name__ == "__main__":
