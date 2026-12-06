@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .uct-wrap {
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    background: #FFFFFF;
+    overflow: hidden;
+  }
+  .uct-scroll {
+    max-height: 540px;
+    overflow: auto;
+  }
+  .uct-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  .uct-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #F1F5F9;
+    color: #1E293B;
+    font-weight: 700;
+    font-size: 12px;
+    text-align: left;
+    padding: 7px 5px;
+    border-bottom: 2px solid #CBD5E1;
+    white-space: nowrap;
+  }
+  .uct-table tbody tr {
+    border-bottom: 1px solid #E2E8F0;
+    transition: background 0.1s;
+  }
+  .uct-table tbody tr:hover { background: #F8FAFC; }
+  .uct-table tbody tr.dragging { opacity: 0.45; background: #EFF6FF; }
+  .uct-table tbody tr.drag-over { border-top: 3px solid #1D4ED8; background: #EFF6FF; }
+  .uct-table td {
+    padding: 3px 5px;
+    vertical-align: middle;
+  }
+  .uct-handle {
+    display: inline-block;
+    cursor: grab;
+    font-size: 16px;
+    font-weight: 700;
+    color: #64748B;
+    padding: 2px 6px;
+    letter-spacing: -2px;
+    user-select: none;
+  }
+  .uct-handle:active { cursor: grabbing; }
+  .uct-move-btn {
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #1E293B;
+    border-radius: 4px;
+    width: 26px;
+    height: 26px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .uct-move-btn:hover:not(:disabled) { border-color: #2563EB; background: #EFF6FF; color: #1D4ED8; }
+  .uct-move-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .uct-order-pill {
+    display: inline-block;
+    min-width: 28px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 12px;
+    color: #1E293B;
+    background: #E2E8F0;
+    border-radius: 4px;
+    padding: 3px 6px;
+  }
+  .uct-orig {
+    color: #475569;
+    font-size: 12px;
+    max-width: 190px;
+    word-break: break-word;
+  }
+  .uct-input, .uct-select {
+    width: 100%;
+    border: 1px solid #CBD5E1;
+    border-radius: 5px;
+    padding: 5px 7px;
+    font-size: 12.5px;
+    color: #0F172A;
+    background: #FFFFFF;
+  }
+  .uct-input:focus, .uct-select:focus {
+    outline: none;
+    border-color: #2563EB;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+  }
+  .uct-width { width: 70px; }
+  .uct-chk { width: 16px; height: 16px; cursor: pointer; accent-color: #1B365D; }
+</style>
+</head>
+<body>
+<div id="uct-root"></div>
+<script>
+(function () {
+  const root = document.getElementById("uct-root");
+  let dragCid = null;
+  let allowDrag = false;
+  let lastRenderHash = "";
+
+  function postToStreamlit(type, extra) {
+    window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type: type }, extra || {}), "*");
+  }
+
+  function sendAction(payload) {
+    postToStreamlit("streamlit:setComponentValue", { value: payload, dataType: "json" });
+  }
+
+  function setFrameHeight() {
+    const wrap = root.querySelector(".uct-wrap");
+    const h = wrap ? Math.min(550, wrap.offsetHeight + 4) : 120;
+    postToStreamlit("streamlit:setFrameHeight", { height: h });
+  }
+
+  function nonce() {
+    return Date.now() + "_" + Math.random().toString(36).slice(2);
+  }
+
+  function esc(s) {
+    return String(s === null || s === undefined ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // Delegación única de eventos sobre #uct-root (nunca se duplican listeners entre renders)
+  root.addEventListener("mousedown", function (e) {
+    allowDrag = !!(e.target && e.target.closest && e.target.closest(".uct-handle"));
+  });
+
+  root.addEventListener("dragstart", function (e) {
+    const row = e.target && e.target.closest ? e.target.closest("tr[data-cid]") : null;
+    if (!row) return;
+    const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : "";
+    if (!allowDrag && (tag === "input" || tag === "select" || tag === "button")) {
+      e.preventDefault();
+      return;
+    }
+    dragCid = row.getAttribute("data-cid");
+    row.classList.add("dragging");
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", dragCid);
+    }
+  });
+
+  root.addEventListener("dragend", function () {
+    allowDrag = false;
+    dragCid = null;
+    root.querySelectorAll("tr.dragging, tr.drag-over").forEach(function (el) {
+      el.classList.remove("dragging");
+      el.classList.remove("drag-over");
+    });
+  });
+
+  root.addEventListener("dragover", function (e) {
+    const row = e.target && e.target.closest ? e.target.closest("tr[data-cid]") : null;
+    if (!row) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+    row.classList.add("drag-over");
+  });
+
+  root.addEventListener("dragleave", function (e) {
+    const row = e.target && e.target.closest ? e.target.closest("tr[data-cid]") : null;
+    if (row) row.classList.remove("drag-over");
+  });
+
+  root.addEventListener("drop", function (e) {
+    const row = e.target && e.target.closest ? e.target.closest("tr[data-cid]") : null;
+    if (!row) return;
+    e.preventDefault();
+    row.classList.remove("drag-over");
+    const fromCid = dragCid || (e.dataTransfer ? e.dataTransfer.getData("text/plain") : null);
+    const toCid = row.getAttribute("data-cid");
+    if (fromCid && toCid && fromCid !== toCid) {
+      sendAction({
+        type: "reorder",
+        from_cid: Number(fromCid),
+        to_cid: Number(toCid),
+        nonce: nonce()
+      });
+    }
+  });
+
+  root.addEventListener("click", function (e) {
+    const upBtn = e.target && e.target.closest ? e.target.closest(".uct-up") : null;
+    if (upBtn && !upBtn.disabled) {
+      sendAction({ type: "step", cid: Number(upBtn.getAttribute("data-cid")), delta: -1, nonce: nonce() });
+      return;
+    }
+    const downBtn = e.target && e.target.closest ? e.target.closest(".uct-down") : null;
+    if (downBtn && !downBtn.disabled) {
+      sendAction({ type: "step", cid: Number(downBtn.getAttribute("data-cid")), delta: 1, nonce: nonce() });
+    }
+  });
+
+  root.addEventListener("change", function (e) {
+    const el = e.target;
+    if (!el || !el.getAttribute) return;
+    const cid = el.getAttribute("data-cid");
+    if (!cid) return;
+    if (el.classList.contains("uct-chk")) {
+      sendAction({ type: "edit", cid: Number(cid), field: "selected", value: !!el.checked, nonce: nonce() });
+    } else if (el.classList.contains("uct-grp")) {
+      sendAction({ type: "edit", cid: Number(cid), field: "group_header", value: el.value, nonce: nonce() });
+    } else if (el.classList.contains("uct-fin")) {
+      sendAction({ type: "edit", cid: Number(cid), field: "final_header", value: el.value, nonce: nonce() });
+    } else if (el.classList.contains("uct-fmt")) {
+      sendAction({ type: "edit", cid: Number(cid), field: "format", value: el.value, nonce: nonce() });
+    } else if (el.classList.contains("uct-wid")) {
+      sendAction({ type: "edit", cid: Number(cid), field: "width", value: el.value === "" ? null : Number(el.value), nonce: nonce() });
+    }
+  });
+
+  function onRender(args) {
+    const data = (args && args.data) ? args.data : {};
+    const items = Array.isArray(data.items) ? data.items : [];
+    const fmtOpts = Array.isArray(data.format_options) ? data.format_options : ["auto"];
+    const payloadStr = JSON.stringify(data);
+    if (payloadStr === lastRenderHash) {
+      setFrameHeight();
+      return;
+    }
+    lastRenderHash = payloadStr;
+
+    const scrollBox = root.querySelector(".uct-scroll");
+    const prevScrollTop = scrollBox ? scrollBox.scrollTop : 0;
+
+    const rowsHtml = items.map(function (it) {
+      const optsHtml = fmtOpts.map(function (opt) {
+        return '<option value="' + esc(opt) + '" ' + (opt === it.format ? "selected" : "") + ">" + esc(opt) + "</option>";
+      }).join("");
+      const widthVal = (it.width !== null && it.width !== undefined && it.width !== "") ? esc(it.width) : "";
+      return (
+        '<tr draggable="true" data-cid="' + it.cid + '">' +
+          '<td style="text-align:center;"><span class="uct-handle" title="Arrastrar para reordenar">⋮⋮</span></td>' +
+          '<td style="text-align:center;"><button type="button" class="uct-move-btn uct-up" data-cid="' + it.cid + '" ' + (it.is_first ? "disabled" : "") + ' title="Subir una posición">↑</button></td>' +
+          '<td style="text-align:center;"><button type="button" class="uct-move-btn uct-down" data-cid="' + it.cid + '" ' + (it.is_last ? "disabled" : "") + ' title="Bajar una posición">↓</button></td>' +
+          '<td style="text-align:center;"><span class="uct-order-pill">' + it.order + "</span></td>" +
+          '<td style="text-align:center;"><input type="checkbox" class="uct-chk" data-cid="' + it.cid + '" ' + (it.selected ? "checked" : "") + " /></td>" +
+          '<td class="uct-orig">' + esc(it.orig) + "</td>" +
+          '<td><input type="text" class="uct-input uct-grp" data-cid="' + it.cid + '" value="' + esc(it.group) + '" placeholder="Sin grupo" /></td>' +
+          '<td><input type="text" class="uct-input uct-fin" data-cid="' + it.cid + '" value="' + esc(it.final) + '" /></td>' +
+          '<td><select class="uct-select uct-fmt" data-cid="' + it.cid + '">' + optsHtml + "</select></td>" +
+          '<td><input type="number" class="uct-input uct-width uct-wid" data-cid="' + it.cid + '" min="4" max="120" step="1" value="' + widthVal + '" placeholder="Auto" /></td>' +
+        "</tr>"
+      );
+    }).join("");
+
+    root.innerHTML =
+      '<div class="uct-wrap">' +
+        '<div class="uct-scroll">' +
+          '<table class="uct-table">' +
+            "<thead>" +
+              "<tr>" +
+                '<th style="text-align:center;width:36px;">Mover</th>' +
+                '<th style="text-align:center;width:32px;">↑</th>' +
+                '<th style="text-align:center;width:32px;">↓</th>' +
+                '<th style="text-align:center;width:54px;">Orden</th>' +
+                '<th style="text-align:center;width:58px;">Incluir</th>' +
+                "<th>Encabezado original</th>" +
+                "<th>Agrupación</th>" +
+                "<th>Encabezado final</th>" +
+                '<th style="width:110px;">Formato</th>' +
+                '<th style="width:82px;">Ancho</th>' +
+              "</tr>" +
+            "</thead>" +
+            "<tbody>" + rowsHtml + "</tbody>" +
+          "</table>" +
+        "</div>" +
+      "</div>";
+
+    const newScroll = root.querySelector(".uct-scroll");
+    if (newScroll && prevScrollTop > 0) {
+      newScroll.scrollTop = prevScrollTop;
+    }
+    setFrameHeight();
+  }
+
+  window.addEventListener("message", function (event) {
+    if (event.data && event.data.type === "streamlit:render") {
+      onRender(event.data.args);
+    }
+  });
+
+  postToStreamlit("streamlit:componentReady", { apiVersion: 1 });
+  setFrameHeight();
+})();
+</script>
+</body>
+</html>
+

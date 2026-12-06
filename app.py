@@ -20,7 +20,7 @@ from typing import Any
 import openpyxl
 import pandas as pd
 import streamlit as st
-import streamlit.components.v2 as v2
+import streamlit.components.v1 as components
 
 import core.excel_exporter as _excel_exporter_mod
 from core.config_manager import (
@@ -182,296 +182,9 @@ def _move_column_step(
     return _move_column_to_target(cols, cid, visible_cids[target_idx])
 
 
-_UNIFIED_COLUMNS_TABLE = v2.component(
+_UNIFIED_COLUMNS_TABLE = components.declare_component(
     "unified_columns_table",
-    html="",
-    css="""
-    .uct-wrap {
-        font-family: system-ui, -apple-system, Segoe UI, sans-serif;
-        border: 1px solid #CBD5E1;
-        border-radius: 8px;
-        background: #FFFFFF;
-        overflow: hidden;
-    }
-    .uct-pager {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 8px;
-        padding: 8px 12px;
-        background: #F8FAFC;
-        border-bottom: 1px solid #E2E8F0;
-        font-size: 12px;
-        color: #334155;
-    }
-    .uct-page-pills {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        flex-wrap: wrap;
-    }
-    .uct-page-btn {
-        border: 1px solid #CBD5E1;
-        background: #FFFFFF;
-        color: #1E293B;
-        border-radius: 5px;
-        padding: 3px 9px;
-        font-size: 12px;
-        cursor: pointer;
-        transition: all 0.12s;
-    }
-    .uct-page-btn:hover:not(:disabled) { border-color: #2563EB; color: #1D4ED8; background: #EFF6FF; }
-    .uct-page-btn.active { background: #1B365D; color: #FFFFFF; border-color: #1B365D; font-weight: 600; }
-    .uct-page-btn.drop-page { border: 2px dashed #1D4ED8; background: #DBEAFE; color: #1E40AF; }
-    .uct-page-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .uct-scroll {
-        max-height: 540px;
-        overflow: auto;
-    }
-    .uct-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 12.5px;
-    }
-    .uct-table thead th {
-        position: sticky;
-        top: 0;
-        z-index: 2;
-        background: #F1F5F9;
-        color: #1E293B;
-        font-weight: 700;
-        font-size: 12px;
-        text-align: left;
-        padding: 7px 5px;
-        border-bottom: 2px solid #CBD5E1;
-        white-space: nowrap;
-    }
-    .uct-table tbody tr {
-        border-bottom: 1px solid #E2E8F0;
-        transition: background 0.1s;
-    }
-    .uct-table tbody tr:hover { background: #F8FAFC; }
-    .uct-table tbody tr.dragging { opacity: 0.45; background: #EFF6FF; }
-    .uct-table tbody tr.drag-over { border-top: 3px solid #1D4ED8; background: #EFF6FF; }
-    .uct-table td {
-        padding: 3px 5px;
-        vertical-align: middle;
-    }
-    .uct-handle {
-        display: inline-block;
-        cursor: grab;
-        font-size: 16px;
-        font-weight: 700;
-        color: #64748B;
-        padding: 2px 6px;
-        letter-spacing: -2px;
-        user-select: none;
-    }
-    .uct-handle:active { cursor: grabbing; }
-    .uct-move-btn {
-        border: 1px solid #CBD5E1;
-        background: #FFFFFF;
-        color: #1E293B;
-        border-radius: 4px;
-        width: 26px;
-        height: 26px;
-        font-size: 13px;
-        font-weight: 700;
-        cursor: pointer;
-        line-height: 1;
-    }
-    .uct-move-btn:hover:not(:disabled) { border-color: #2563EB; background: #EFF6FF; color: #1D4ED8; }
-    .uct-move-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-    .uct-order-pill {
-        display: inline-block;
-        min-width: 28px;
-        text-align: center;
-        font-weight: 700;
-        font-size: 12px;
-        color: #1E293B;
-        background: #E2E8F0;
-        border-radius: 4px;
-        padding: 3px 6px;
-    }
-    .uct-orig {
-        color: #475569;
-        font-size: 12px;
-        max-width: 190px;
-        word-break: break-word;
-    }
-    .uct-input, .uct-select {
-        width: 100%;
-        box-sizing: border-box;
-        border: 1px solid #CBD5E1;
-        border-radius: 5px;
-        padding: 5px 7px;
-        font-size: 12.5px;
-        color: #0F172A;
-        background: #FFFFFF;
-    }
-    .uct-input:focus, .uct-select:focus {
-        outline: none;
-        border-color: #2563EB;
-        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
-    }
-    .uct-width { width: 70px; }
-    .uct-chk { width: 16px; height: 16px; cursor: pointer; accent-color: #1B365D; }
-    """,
-    js="""
-    export default function(component) {
-        const { data, setTriggerValue, parentElement } = component;
-        let isMounted = true;
-        let root = parentElement.querySelector('#uct-root');
-        if (!root) {
-            root = document.createElement('div');
-            root.id = 'uct-root';
-            parentElement.appendChild(root);
-        }
-        const safeTrigger = (name, val) => {
-            if (isMounted) {
-                setTriggerValue(name, val);
-            }
-        };
-        const items = (data && data.items) ? data.items : [];
-        const fmtOpts = (data && data.format_options) ? data.format_options : ['auto'];
-
-        let dragCid = null;
-        let allowDrag = false;
-        const nonce = () => `${Date.now()}_${Math.random()}`;
-        const esc = (s) => String(s ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
-
-        const rowsHtml = items.map((it) => {
-            const optsHtml = fmtOpts.map((opt) =>
-                `<option value="${esc(opt)}" ${opt === it.format ? 'selected' : ''}>${esc(opt)}</option>`
-            ).join('');
-            const widthVal = (it.width !== null && it.width !== undefined && it.width !== '') ? esc(it.width) : '';
-            return `
-                <tr draggable="true" data-cid="${it.cid}">
-                    <td style="text-align:center;"><span class="uct-handle" title="Arrastrar para reordenar">⋮⋮</span></td>
-                    <td style="text-align:center;"><button type="button" class="uct-move-btn uct-up" data-cid="${it.cid}" ${it.is_first ? 'disabled' : ''} title="Subir una posición">↑</button></td>
-                    <td style="text-align:center;"><button type="button" class="uct-move-btn uct-down" data-cid="${it.cid}" ${it.is_last ? 'disabled' : ''} title="Bajar una posición">↓</button></td>
-                    <td style="text-align:center;"><span class="uct-order-pill">${it.order}</span></td>
-                    <td style="text-align:center;"><input type="checkbox" class="uct-chk" data-cid="${it.cid}" ${it.selected ? 'checked' : ''} /></td>
-                    <td class="uct-orig">${esc(it.orig)}</td>
-                    <td><input type="text" class="uct-input uct-grp" data-cid="${it.cid}" value="${esc(it.group)}" placeholder="Sin grupo" /></td>
-                    <td><input type="text" class="uct-input uct-fin" data-cid="${it.cid}" value="${esc(it.final)}" /></td>
-                    <td><select class="uct-select uct-fmt" data-cid="${it.cid}">${optsHtml}</select></td>
-                    <td><input type="number" class="uct-input uct-width uct-wid" data-cid="${it.cid}" min="4" max="120" step="1" value="${widthVal}" placeholder="Auto" /></td>
-                </tr>`;
-        }).join('');
-
-        root.innerHTML = `
-            <div class="uct-wrap">
-                <div class="uct-scroll">
-                    <table class="uct-table">
-                        <thead>
-                            <tr>
-                                <th style="text-align:center;width:36px;">Mover</th>
-                                <th style="text-align:center;width:32px;">↑</th>
-                                <th style="text-align:center;width:32px;">↓</th>
-                                <th style="text-align:center;width:54px;">Orden</th>
-                                <th style="text-align:center;width:58px;">Incluir</th>
-                                <th>Encabezado original</th>
-                                <th>Agrupación</th>
-                                <th>Encabezado final</th>
-                                <th style="width:110px;">Formato</th>
-                                <th style="width:82px;">Ancho</th>
-                            </tr>
-                        </thead>
-                        <tbody>${rowsHtml}</tbody>
-                    </table>
-                </div>
-            </div>`;
-
-        const rows = root.querySelectorAll('tbody tr');
-        rows.forEach((row) => {
-            const handle = row.querySelector('.uct-handle');
-            if (handle) {
-                handle.addEventListener('mousedown', () => { allowDrag = true; });
-            }
-            row.addEventListener('dragstart', (e) => {
-                const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
-                if (!allowDrag && (tag === 'input' || tag === 'select' || tag === 'button')) {
-                    e.preventDefault();
-                    return;
-                }
-                dragCid = row.getAttribute('data-cid');
-                row.classList.add('dragging');
-                if (e.dataTransfer) {
-                    e.dataTransfer.effectAllowed = 'move';
-                    e.dataTransfer.setData('text/plain', dragCid);
-                }
-            });
-            row.addEventListener('dragend', () => {
-                allowDrag = false;
-                row.classList.remove('dragging');
-                rows.forEach((r) => r.classList.remove('drag-over'));
-                root.querySelectorAll('.uct-page-btn').forEach((b) => b.classList.remove('drop-page'));
-            });
-            row.addEventListener('dragover', (e) => {
-                e.preventDefault();
-                if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-                row.classList.add('drag-over');
-            });
-            row.addEventListener('dragleave', () => row.classList.remove('drag-over'));
-            row.addEventListener('drop', (e) => {
-                e.preventDefault();
-                row.classList.remove('drag-over');
-                const fromCid = dragCid || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : null);
-                const toCid = row.getAttribute('data-cid');
-                if (fromCid && toCid && fromCid !== toCid) {
-                    safeTrigger('action', {
-                        type: 'reorder',
-                        from_cid: Number(fromCid),
-                        to_cid: Number(toCid),
-                        nonce: nonce(),
-                    });
-                }
-            });
-        });
-
-        // Up / Down buttons
-        root.querySelectorAll('.uct-up').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                safeTrigger('action', { type: 'step', cid: Number(btn.getAttribute('data-cid')), delta: -1, nonce: nonce() });
-            });
-        });
-        root.querySelectorAll('.uct-down').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                safeTrigger('action', { type: 'step', cid: Number(btn.getAttribute('data-cid')), delta: 1, nonce: nonce() });
-            });
-        });
-
-        // Inline edits
-        const sendEdit = (cid, field, value) => {
-            safeTrigger('action', { type: 'edit', cid: Number(cid), field, value, nonce: nonce() });
-        };
-        root.querySelectorAll('.uct-chk').forEach((el) => {
-            el.addEventListener('change', () => sendEdit(el.getAttribute('data-cid'), 'selected', el.checked));
-        });
-        root.querySelectorAll('.uct-grp').forEach((el) => {
-            el.addEventListener('change', () => sendEdit(el.getAttribute('data-cid'), 'group_header', el.value));
-        });
-        root.querySelectorAll('.uct-fin').forEach((el) => {
-            el.addEventListener('change', () => sendEdit(el.getAttribute('data-cid'), 'final_header', el.value));
-        });
-        root.querySelectorAll('.uct-fmt').forEach((el) => {
-            el.addEventListener('change', () => sendEdit(el.getAttribute('data-cid'), 'format', el.value));
-        });
-        root.querySelectorAll('.uct-wid').forEach((el) => {
-            el.addEventListener('change', () => sendEdit(el.getAttribute('data-cid'), 'width', el.value === '' ? null : Number(el.value)));
-        });
-
-        return () => {
-            isMounted = false;
-        };
-    }
-    """,
+    path=os.path.join(BASE_DIR, "components", "unified_table"),
 )
 
 
@@ -890,10 +603,7 @@ def _render_columns_editor() -> None:
             },
             key="unified_col_table",
         )
-        action_payload = getattr(table_res, "action", None) if table_res else None
-        if isinstance(table_res, dict) and not action_payload:
-            action_payload = table_res.get("action")
-        if action_payload and _handle_unified_table_action(action_payload, filtered):
+        if isinstance(table_res, dict) and _handle_unified_table_action(table_res, filtered):
             st.rerun()
 
     st.markdown("**Opciones de presentación e impresión**")
@@ -967,15 +677,14 @@ def _render_preview_and_export() -> None:
         if g and g not in grouped_names:
             grouped_names.append(g)
 
-    group_info_slot = st.empty()
     if grouped_names:
-        group_info_slot.info(
+        st.info(
             "Encabezados agrupados con celdas combinadas en `REPORTE FINAL`: **"
             + "**, **".join(grouped_names)
             + "**"
         )
     else:
-        group_info_slot.empty()
+        st.caption("Sin encabezados agrupados activos en las columnas seleccionadas.")
 
     headers = (["N°"] if include_correlativo else []) + [
         (f"{c['group_header']} · {c.get('final_header') or c['original_header']}" if c.get("group_header") else (c.get("final_header") or c["original_header"]))
@@ -1105,16 +814,14 @@ def _render_preview_and_export() -> None:
                 st.session_state.generated_signature = None
                 st.error(f"Error al generar REPORTE_ORGANIZADO.xlsx: {exc}")
 
-    status_slot = st.empty()
-    download_slot = st.empty()
     if st.session_state.generated_excel_bytes and st.session_state.generated_summary:
         summary = st.session_state.generated_summary
         size_kb = round(len(st.session_state.generated_excel_bytes) / 1024, 1)
-        status_slot.success(
+        st.success(
             f"Archivo listo para descargar ({size_kb} KB): {summary['total_records']:,} registros · "
             f"{summary['selected_columns_count']} columnas · Hojas: {', '.join(summary['sheets'])}"
         )
-        download_slot.download_button(
+        st.download_button(
             label="📥 Descargar REPORTE_ORGANIZADO.xlsx",
             data=st.session_state.generated_excel_bytes,
             file_name="REPORTE_ORGANIZADO.xlsx",
@@ -1123,9 +830,94 @@ def _render_preview_and_export() -> None:
             type="primary",
             use_container_width=True,
         )
-    else:
-        status_slot.empty()
-        download_slot.empty()
+
+
+@st.dialog("Acerca del Sistema")
+def _show_about_dialog() -> None:
+    st.markdown(
+        """
+        <div style="border-radius:10px; overflow:hidden; border:1px solid #CBD5E1; background:#FFFFFF; width:100%; box-sizing:border-box;">
+            <div style="background:#1B365D; color:#FFFFFF; padding:11px 16px; font-weight:700; font-size:0.95rem; text-align:center; letter-spacing:0.3px;">
+                ACERCA DEL SISTEMA
+            </div>
+            <div style="padding:18px 20px; color:#1E293B; text-align:center; line-height:1.55;">
+                <div style="color:#0F2C59; font-weight:800; font-size:1.12rem; margin-bottom:4px;">
+                    ORGANIZADOR DE INFORMES DE EXCEL
+                </div>
+                <div style="font-weight:600; font-size:0.95rem; color:#334155;">
+                    Programa Llamkasun Perú
+                </div>
+                <div style="font-size:0.86rem; color:#64748B; margin-bottom:14px;">
+                    Versión 1.0.0
+                </div>
+                <div style="border-top:1px solid #E2E8F0; padding-top:12px; margin-bottom:12px; font-size:0.9rem;">
+                    <div style="font-weight:700; color:#0F2C59; margin-bottom:2px;">Elaborado por:</div>
+                    <div>Unidad Funcional de Gestión de Intervenciones</div>
+                    <div>Ministerio de Trabajo y Promoción del Empleo</div>
+                </div>
+                <div style="border-top:1px solid #E2E8F0; padding-top:12px; margin-bottom:12px; font-size:0.9rem;">
+                    <div style="font-weight:700; color:#0F2C59; font-size:0.85rem; letter-spacing:0.3px; margin-bottom:3px;">
+                        DESARROLLO Y SOPORTE DEL SISTEMA
+                    </div>
+                    <div style="font-weight:600; color:#1E293B;">Ing. Fernando Ramos Alvarado</div>
+                </div>
+                <div style="border-top:1px solid #E2E8F0; padding-top:12px; margin-bottom:12px; font-size:0.88rem;">
+                    <div style="font-weight:700; color:#0F2C59; margin-bottom:3px;">Soporte y actualizaciones</div>
+                    <div style="color:#475569; margin-bottom:4px;">
+                        Para reportar errores, realizar consultas o solicitar actualizaciones:
+                    </div>
+                    <a href="mailto:framos@llamkasunperu.gob.pe" style="color:#1D4ED8; font-weight:600; text-decoration:underline; word-break:break-all;">
+                        framos@llamkasunperu.gob.pe
+                    </a>
+                </div>
+                <div style="border-top:1px solid #E2E8F0; padding-top:10px; font-size:0.8rem; color:#64748B;">
+                    <div>© Programa Llamkasun Perú</div>
+                    <div>Todos los derechos reservados.</div>
+                </div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.write("")
+    _, c_ok, _ = st.columns([1.2, 1.2, 1.2])
+    with c_ok:
+        if st.button("Aceptar", key="about_accept_btn", type="primary", use_container_width=True):
+            st.rerun()
+
+
+def _render_about_footer() -> None:
+    st.markdown(
+        """
+        <style>
+        .st-key-about_system_btn {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 12px;
+        }
+        .st-key-about_system_btn button {
+            background-color: #1B365D !important;
+            color: #FFFFFF !important;
+            border: 1px solid #0F2C59 !important;
+            border-radius: 8px !important;
+            font-size: 0.84rem !important;
+            font-weight: 600 !important;
+            padding: 0.38rem 0.95rem !important;
+            box-shadow: 0 1px 3px rgba(15, 44, 89, 0.18) !important;
+        }
+        .st-key-about_system_btn button:hover {
+            background-color: #0F2C59 !important;
+            border-color: #1B365D !important;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.divider()
+    _, col_about = st.columns([3.5, 1.5])
+    with col_about:
+        if st.button("ACERCA DEL SISTEMA", key="about_system_btn", use_container_width=True):
+            _show_about_dialog()
 
 
 def main() -> None:
@@ -1141,6 +933,7 @@ def main() -> None:
     if st.session_state.inspected:
         _render_columns_editor()
         _render_preview_and_export()
+    _render_about_footer()
 
 
 if __name__ == "__main__":
