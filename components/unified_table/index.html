@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" translate="no">
 <head>
 <meta charset="UTF-8" />
+<meta name="google" content="notranslate" />
 <style>
   * { box-sizing: border-box; }
   html, body {
@@ -248,7 +249,9 @@
     const scrollBox = root.querySelector(".uct-scroll");
     const prevScrollTop = scrollBox ? scrollBox.scrollTop : 0;
 
-    const rowsHtml = items.map(function (it) {
+    const rowsHtml = items.length === 0
+      ? '<tr><td colspan="10" style="text-align:center;padding:18px;color:#64748B;">No hay columnas que coincidan con el filtro.</td></tr>'
+      : items.map(function (it) {
       const optsHtml = fmtOpts.map(function (opt) {
         return '<option value="' + esc(opt) + '" ' + (opt === it.format ? "selected" : "") + ">" + esc(opt) + "</option>";
       }).join("");

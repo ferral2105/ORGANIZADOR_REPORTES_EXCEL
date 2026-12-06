@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import copy
 import hashlib
-import importlib
 import io
 import json
 import os
@@ -22,17 +21,13 @@ import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 
-import core.excel_exporter as _excel_exporter_mod
 from core.config_manager import (
     FORMATO_RD_ID,
     ConfigManager,
     default_presentation_options,
 )
+from core.excel_exporter import THEMES, generate_organized_excel
 from core.excel_reader import inspect_excel_file
-
-importlib.reload(_excel_exporter_mod)
-THEMES = _excel_exporter_mod.THEMES
-generate_organized_excel = _excel_exporter_mod.generate_organized_excel
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
@@ -265,23 +260,16 @@ def _render_header() -> None:
         if os.path.isfile(logo_llamkasun):
             st.image(logo_llamkasun, width=210)
     with col_c:
-        st.html(
-            """
-            <div style="text-align:center; padding: 4px 8px;">
-                <h1 style="margin:0; color:#1B365D; font-size:1.85rem; font-weight:800; letter-spacing:0.4px;">
-                    ORGANIZADOR DE REPORTES DE EXCEL
-                </h1>
-                <p style="margin:4px 0 0 0; color:#334155; font-size:0.98rem; font-weight:500;">
-                    Herramienta para la organización, estructuración y generación de reportes institucionales
-                </p>
-            </div>
-            """
+        st.markdown(
+            "<h1 style='text-align:center;margin:0;color:#1B365D;font-size:1.85rem;font-weight:800;'>ORGANIZADOR DE REPORTES DE EXCEL</h1>"
+            "<p style='text-align:center;margin:4px 0 0 0;color:#334155;font-size:0.98rem;'>Herramienta para la organización, estructuración y generación de reportes institucionales</p>",
+            unsafe_allow_html=True,
         )
     with col_r:
         if os.path.isfile(logo_mtpe):
             st.image(logo_mtpe, width=240)
 
-    st.html('<hr style="margin:6px 0 16px 0; border:none; border-top:2px solid #1B365D;">')
+    st.divider()
 
 
 def _render_upload_section() -> None:
@@ -572,35 +560,32 @@ def _render_columns_editor() -> None:
         f"Mostrando **{len(filtered)}** de **{len(cols_sorted)}** encabezados originales"
     )
 
-    if not filtered:
-        st.info("No hay columnas que coincidan con el filtro.")
-    else:
-        total_filtered = len(filtered)
-        table_items = [
-            {
-                "cid": int(c["col_index"]),
-                "order": int(c.get("order", i + 1)),
-                "selected": bool(c.get("selected", False)),
-                "orig": str(c.get("original_header", "")),
-                "group": str(c.get("group_header") or ""),
-                "final": str(c.get("final_header") or c.get("original_header", "")),
-                "format": c.get("format") if c.get("format") in FORMAT_OPTIONS else "auto",
-                "width": float(c["width"]) if c.get("width") not in (None, "") else None,
-                "is_first": i == 0,
-                "is_last": i >= total_filtered - 1,
-            }
-            for i, c in enumerate(filtered)
-        ]
+    total_filtered = len(filtered)
+    table_items = [
+        {
+            "cid": int(c["col_index"]),
+            "order": int(c.get("order", i + 1)),
+            "selected": bool(c.get("selected", False)),
+            "orig": str(c.get("original_header", "")),
+            "group": str(c.get("group_header") or ""),
+            "final": str(c.get("final_header") or c.get("original_header", "")),
+            "format": c.get("format") if c.get("format") in FORMAT_OPTIONS else "auto",
+            "width": float(c["width"]) if c.get("width") not in (None, "") else None,
+            "is_first": i == 0,
+            "is_last": i >= total_filtered - 1,
+        }
+        for i, c in enumerate(filtered)
+    ]
 
-        table_res = _UNIFIED_COLUMNS_TABLE(
-            data={
-                "items": table_items,
-                "format_options": FORMAT_OPTIONS,
-            },
-            key="unified_col_table",
-        )
-        if isinstance(table_res, dict) and _handle_unified_table_action(table_res, filtered):
-            st.rerun()
+    table_res = _UNIFIED_COLUMNS_TABLE(
+        data={
+            "items": table_items,
+            "format_options": FORMAT_OPTIONS,
+        },
+        key="unified_col_table",
+    )
+    if isinstance(table_res, dict) and _handle_unified_table_action(table_res, filtered):
+        st.rerun()
 
     st.markdown("**Opciones de presentación e impresión**")
     opts = st.session_state.options
@@ -659,84 +644,8 @@ def _render_preview_and_export() -> None:
         st.warning("Debe marcar al menos una columna para previsualizar y generar `REPORTE_ORGANIZADO.xlsx`.")
         return
 
-    p_col1, p_col2 = st.columns([1, 2])
-    with p_col1:
-        preview_limit = st.selectbox("Ver filas en vista previa", options=[10, 20, 50], index=1)
-
-    inspected = st.session_state.inspected
-    raw_preview = inspected.get("preview_rows", [])[:preview_limit]
-    include_correlativo = bool(st.session_state.options.get("incluir_correlativo", False))
-
-    grouped_names = []
-    for c in selected:
-        g = str(c.get("group_header") or "").strip()
-        if g and g not in grouped_names:
-            grouped_names.append(g)
-
-    if grouped_names:
-        st.info(
-            "Encabezados agrupados con celdas combinadas en `REPORTE FINAL`: **"
-            + "**, **".join(grouped_names)
-            + "**"
-        )
-    else:
-        st.caption("Sin encabezados agrupados activos en las columnas seleccionadas.")
-
-    headers = (["N°"] if include_correlativo else []) + [
-        (f"{c['group_header']} · {c.get('final_header') or c['original_header']}" if c.get("group_header") else (c.get("final_header") or c["original_header"]))
-        for c in selected
-    ]
-    preview_table_rows = []
-    for row_idx, row in enumerate(raw_preview, start=1):
-        out_row = [str(row_idx)] if include_correlativo else []
-        for c in selected:
-            idx = c["col_index"]
-            val = row.get(str(idx), "") if isinstance(row, dict) else ""
-            out_row.append("" if val is None else str(val))
-        preview_table_rows.append(out_row)
-
-    # Asegurar nombres de columna únicos en la vista previa si el usuario repitió un encabezado final
-    unique_headers: list[str] = []
-    seen: dict[str, int] = {}
-    for h in headers:
-        h_str = str(h)
-        if h_str in seen:
-            seen[h_str] += 1
-            unique_headers.append(f"{h_str} ({seen[h_str]})")
-        else:
-            seen[h_str] = 1
-            unique_headers.append(h_str)
-
     cm = _get_config_manager()
     current_cfg = cm.get_config(st.session_state.current_config_id)
-    theme_id = st.session_state.options.get("tema", "llamkasun")
-    theme_cfg = THEMES.get(theme_id, THEMES["llamkasun"])
-
-    st.html(
-        f"""
-        <div style="border-radius:8px; overflow:hidden; border:1px solid #{theme_cfg['header_border']}; margin-bottom:10px;">
-            <div style="background:#{theme_cfg['banner_fill']}; color:#{theme_cfg['banner_font']}; padding:8px 14px; font-weight:700; font-size:0.95rem;">
-                ORGANIZADOR DE REPORTES DE EXCEL — Vista previa ({theme_cfg['name']})
-            </div>
-            <div style="background:#{theme_cfg['subtitle_fill']}; color:#{theme_cfg['subtitle_font']}; padding:5px 14px; font-size:0.82rem; display:flex; gap:14px; align-items:center; flex-wrap:wrap;">
-                <span><strong>Perfil:</strong> {current_cfg.get('nombre', 'FORMATO RD')}</span>
-                <span><strong>Encabezado principal:</strong> <span style="display:inline-block;width:12px;height:12px;background:#{theme_cfg['group_header_fill']};border:1px solid #{theme_cfg['header_border']};vertical-align:middle;"></span></span>
-                <span><strong>Subencabezado:</strong> <span style="display:inline-block;width:12px;height:12px;background:#{theme_cfg['sub_header_fill']};border:1px solid #{theme_cfg['header_border']};vertical-align:middle;"></span></span>
-                <span><strong>Fila alterna:</strong> <span style="display:inline-block;width:12px;height:12px;background:#{theme_cfg['zebra_fill']};border:1px solid #{theme_cfg['data_border']};vertical-align:middle;"></span></span>
-            </div>
-        </div>
-        """
-    )
-
-    preview_df = pd.DataFrame(preview_table_rows, columns=unique_headers)
-    with st.container():
-        st.dataframe(
-            preview_df,
-            use_container_width=True,
-            hide_index=True,
-            key="reporte_final_preview_df",
-        )
-
     export_options = copy.deepcopy(st.session_state.options)
     export_options["profile_name"] = current_cfg.get("nombre", "FORMATO RD")
 
@@ -765,9 +674,15 @@ def _render_preview_and_export() -> None:
         st.session_state.generated_excel_bytes = None
         st.session_state.generated_summary = None
 
-    with p_col2:
-        st.write("")
-        if st.button("⬇ Generar REPORTE_ORGANIZADO.xlsx", type="primary", use_container_width=True):
+    with st.container():
+        p_col1, p_col2 = st.columns([1, 2])
+        with p_col1:
+            preview_limit = st.selectbox("Ver filas en vista previa", options=[10, 20, 50], index=1)
+        with p_col2:
+            st.write("")
+            generate_clicked = st.button("⬇ Generar REPORTE_ORGANIZADO.xlsx", type="primary", use_container_width=True)
+
+        if generate_clicked:
             unique_out_path = os.path.join(OUTPUT_DIR, f"REPORTE_ORGANIZADO_{st.session_state.session_id}.xlsx")
             latest_out_path = os.path.join(OUTPUT_DIR, "REPORTE_ORGANIZADO.xlsx")
             try:
@@ -803,69 +718,116 @@ def _render_preview_and_export() -> None:
                 st.session_state.generated_signature = None
                 st.error(f"Error al generar REPORTE_ORGANIZADO.xlsx: {exc}")
 
-    if st.session_state.generated_excel_bytes and st.session_state.generated_summary:
-        summary = st.session_state.generated_summary
-        size_kb = round(len(st.session_state.generated_excel_bytes) / 1024, 1)
-        st.success(
-            f"Archivo listo para descargar ({size_kb} KB): {summary['total_records']:,} registros · "
-            f"{summary['selected_columns_count']} columnas · Hojas: {', '.join(summary['sheets'])}"
+        with st.container():
+            if st.session_state.generated_excel_bytes and st.session_state.generated_summary:
+                summary = st.session_state.generated_summary
+                size_kb = round(len(st.session_state.generated_excel_bytes) / 1024, 1)
+                st.success(
+                    f"Archivo listo para descargar ({size_kb} KB): {summary['total_records']:,} registros · "
+                    f"{summary['selected_columns_count']} columnas · Hojas: {', '.join(summary['sheets'])}"
+                )
+                st.download_button(
+                    label="📥 Descargar REPORTE_ORGANIZADO.xlsx",
+                    data=st.session_state.generated_excel_bytes,
+                    file_name="REPORTE_ORGANIZADO.xlsx",
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    key="download_reporte_organizado",
+                    type="primary",
+                    use_container_width=True,
+                )
+
+    inspected = st.session_state.inspected
+    raw_preview = inspected.get("preview_rows", [])[:preview_limit]
+    include_correlativo = bool(st.session_state.options.get("incluir_correlativo", False))
+
+    grouped_names = []
+    for c in selected:
+        g = str(c.get("group_header") or "").strip()
+        if g and g not in grouped_names:
+            grouped_names.append(g)
+
+    with st.container():
+        if grouped_names:
+            st.info(
+                "Encabezados agrupados con celdas combinadas en `REPORTE FINAL`: **"
+                + "**, **".join(grouped_names)
+                + "**"
+            )
+        else:
+            st.caption("Sin encabezados agrupados activos en las columnas seleccionadas.")
+
+    headers = (["N°"] if include_correlativo else []) + [
+        (f"{c['group_header']} · {c.get('final_header') or c['original_header']}" if c.get("group_header") else (c.get("final_header") or c["original_header"]))
+        for c in selected
+    ]
+    preview_table_rows = []
+    for row_idx, row in enumerate(raw_preview, start=1):
+        out_row = [str(row_idx)] if include_correlativo else []
+        for c in selected:
+            idx = c["col_index"]
+            val = row.get(str(idx), "") if isinstance(row, dict) else ""
+            out_row.append("" if val is None else str(val))
+        preview_table_rows.append(out_row)
+
+    unique_headers: list[str] = []
+    seen: dict[str, int] = {}
+    for h in headers:
+        h_str = str(h)
+        if h_str in seen:
+            seen[h_str] += 1
+            unique_headers.append(f"{h_str} ({seen[h_str]})")
+        else:
+            seen[h_str] = 1
+            unique_headers.append(h_str)
+
+    theme_id = st.session_state.options.get("tema", "llamkasun")
+    theme_cfg = THEMES.get(theme_id, THEMES["llamkasun"])
+
+    with st.container():
+        st.markdown(
+            f"<div style='border-radius:8px;overflow:hidden;border:1px solid #{theme_cfg['header_border']};margin-bottom:10px;'>"
+            f"<div style='background:#{theme_cfg['banner_fill']};color:#{theme_cfg['banner_font']};padding:8px 14px;font-weight:700;font-size:0.95rem;'>"
+            f"ORGANIZADOR DE REPORTES DE EXCEL — Vista previa ({theme_cfg['name']})</div>"
+            f"<div style='background:#{theme_cfg['subtitle_fill']};color:#{theme_cfg['subtitle_font']};padding:5px 14px;font-size:0.82rem;'>"
+            f"<strong>Perfil:</strong> {current_cfg.get('nombre', 'FORMATO RD')} · "
+            f"<strong>Encabezado:</strong> #{theme_cfg['group_header_fill']} · "
+            f"<strong>Fila alterna:</strong> #{theme_cfg['zebra_fill']}"
+            f"</div></div>",
+            unsafe_allow_html=True,
         )
-        st.download_button(
-            label="📥 Descargar REPORTE_ORGANIZADO.xlsx",
-            data=st.session_state.generated_excel_bytes,
-            file_name="REPORTE_ORGANIZADO.xlsx",
-            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            key="download_reporte_organizado",
-            type="primary",
+
+    preview_df = pd.DataFrame(preview_table_rows, columns=unique_headers)
+    df_schema_sig = hashlib.md5(f"{preview_limit}|{'|'.join(unique_headers)}".encode("utf-8")).hexdigest()[:10]
+    with st.container():
+        st.dataframe(
+            preview_df,
             use_container_width=True,
+            hide_index=True,
+            key=f"preview_df_{df_schema_sig}",
         )
 
 
 @st.dialog("Acerca del Sistema")
 def _show_about_dialog() -> None:
-    st.html(
-        """
-        <div style="border-radius:10px; overflow:hidden; border:1px solid #CBD5E1; background:#FFFFFF; width:100%; box-sizing:border-box;">
-            <div style="background:#1B365D; color:#FFFFFF; padding:11px 16px; font-weight:700; font-size:0.95rem; text-align:center; letter-spacing:0.3px;">
-                ACERCA DEL SISTEMA
-            </div>
-            <div style="padding:18px 20px; color:#1E293B; text-align:center; line-height:1.55;">
-                <div style="color:#0F2C59; font-weight:800; font-size:1.12rem; margin-bottom:4px;">
-                    ORGANIZADOR DE INFORMES DE EXCEL
-                </div>
-                <div style="font-weight:600; font-size:0.95rem; color:#334155;">
-                    Programa Llamkasun Perú
-                </div>
-                <div style="font-size:0.86rem; color:#64748B; margin-bottom:14px;">
-                    Versión 1.0.0
-                </div>
-                <div style="border-top:1px solid #E2E8F0; padding-top:12px; margin-bottom:12px; font-size:0.9rem;">
-                    <div style="font-weight:700; color:#0F2C59; margin-bottom:2px;">Elaborado por:</div>
-                    <div>Unidad Funcional de Gestión de Intervenciones</div>
-                    <div>Ministerio de Trabajo y Promoción del Empleo</div>
-                </div>
-                <div style="border-top:1px solid #E2E8F0; padding-top:12px; margin-bottom:12px; font-size:0.9rem;">
-                    <div style="font-weight:700; color:#0F2C59; font-size:0.85rem; letter-spacing:0.3px; margin-bottom:3px;">
-                        DESARROLLO Y SOPORTE DEL SISTEMA
-                    </div>
-                    <div style="font-weight:600; color:#1E293B;">Ing. Fernando Ramos Alvarado</div>
-                </div>
-                <div style="border-top:1px solid #E2E8F0; padding-top:12px; margin-bottom:12px; font-size:0.88rem;">
-                    <div style="font-weight:700; color:#0F2C59; margin-bottom:3px;">Soporte y actualizaciones</div>
-                    <div style="color:#475569; margin-bottom:4px;">
-                        Para reportar errores, realizar consultas o solicitar actualizaciones:
-                    </div>
-                    <a href="mailto:framos@llamkasunperu.gob.pe" style="color:#1D4ED8; font-weight:600; text-decoration:underline; word-break:break-all;">
-                        framos@llamkasunperu.gob.pe
-                    </a>
-                </div>
-                <div style="border-top:1px solid #E2E8F0; padding-top:10px; font-size:0.8rem; color:#64748B;">
-                    <div>© Programa Llamkasun Perú</div>
-                    <div>Todos los derechos reservados.</div>
-                </div>
-            </div>
-        </div>
-        """
+    st.markdown(
+        "<div style='border-radius:10px;overflow:hidden;border:1px solid #CBD5E1;background:#FFFFFF;'>"
+        "<div style='background:#1B365D;color:#FFFFFF;padding:10px 16px;font-weight:700;text-align:center;'>ACERCA DEL SISTEMA</div>"
+        "<div style='padding:16px 18px;color:#1E293B;text-align:center;line-height:1.55;'>"
+        "<div style='color:#0F2C59;font-weight:800;font-size:1.1rem;margin-bottom:4px;'>ORGANIZADOR DE INFORMES DE EXCEL</div>"
+        "<div style='font-weight:600;color:#334155;'>Programa Llamkasun Perú</div>"
+        "<div style='font-size:0.85rem;color:#64748B;margin-bottom:12px;'>Versión 1.0.0</div>"
+        "<div style='border-top:1px solid #E2E8F0;padding-top:10px;margin-bottom:10px;font-size:0.9rem;'>"
+        "<strong>Elaborado por:</strong><br>Unidad Funcional de Gestión de Intervenciones<br>Ministerio de Trabajo y Promoción del Empleo</div>"
+        "<div style='border-top:1px solid #E2E8F0;padding-top:10px;margin-bottom:10px;font-size:0.9rem;'>"
+        "<strong style='color:#0F2C59;'>DESARROLLO Y SOPORTE DEL SISTEMA</strong><br>Ing. Fernando Ramos Alvarado</div>"
+        "<div style='border-top:1px solid #E2E8F0;padding-top:10px;margin-bottom:10px;font-size:0.88rem;'>"
+        "<strong style='color:#0F2C59;'>Soporte y actualizaciones</strong><br>"
+        "Para reportar errores, realizar consultas o solicitar actualizaciones:<br>"
+        "<a href='mailto:framos@llamkasunperu.gob.pe'>framos@llamkasunperu.gob.pe</a></div>"
+        "<div style='border-top:1px solid #E2E8F0;padding-top:8px;font-size:0.8rem;color:#64748B;'>"
+        "© Programa Llamkasun Perú<br>Todos los derechos reservados.</div>"
+        "</div></div>",
+        unsafe_allow_html=True,
     )
     st.write("")
     _, c_ok, _ = st.columns([1.2, 1.2, 1.2])
@@ -875,35 +837,10 @@ def _show_about_dialog() -> None:
 
 
 def _render_about_footer() -> None:
-    st.html(
-        """
-        <style>
-        .st-key-about_system_btn {
-            display: flex;
-            justify-content: flex-end;
-            margin-top: 12px;
-        }
-        .st-key-about_system_btn button {
-            background-color: #1B365D !important;
-            color: #FFFFFF !important;
-            border: 1px solid #0F2C59 !important;
-            border-radius: 8px !important;
-            font-size: 0.84rem !important;
-            font-weight: 600 !important;
-            padding: 0.38rem 0.95rem !important;
-            box-shadow: 0 1px 3px rgba(15, 44, 89, 0.18) !important;
-        }
-        .st-key-about_system_btn button:hover {
-            background-color: #0F2C59 !important;
-            border-color: #1B365D !important;
-        }
-        </style>
-        """
-    )
     st.divider()
     _, col_about = st.columns([3.5, 1.5])
     with col_about:
-        if st.button("ACERCA DEL SISTEMA", key="about_system_btn", use_container_width=True):
+        if st.button("ACERCA DEL SISTEMA", key="about_system_btn", type="primary", use_container_width=True):
             _show_about_dialog()
 
 
