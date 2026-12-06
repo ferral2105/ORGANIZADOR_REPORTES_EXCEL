@@ -19,7 +19,6 @@ from typing import Any
 import openpyxl
 import pandas as pd
 import streamlit as st
-import streamlit.components.v1 as components
 
 from core.config_manager import (
     FORMATO_RD_ID,
@@ -177,12 +176,6 @@ def _move_column_step(
     return _move_column_to_target(cols, cid, visible_cids[target_idx])
 
 
-_UNIFIED_COLUMNS_TABLE = components.declare_component(
-    "unified_columns_table",
-    path=os.path.join(BASE_DIR, "components", "unified_table"),
-)
-
-
 def _handle_unified_table_action(
     payload: dict[str, Any], filtered: list[dict[str, Any]]
 ) -> bool:
@@ -260,11 +253,8 @@ def _render_header() -> None:
         if os.path.isfile(logo_llamkasun):
             st.image(logo_llamkasun, width=210)
     with col_c:
-        st.markdown(
-            "<h1 style='text-align:center;margin:0;color:#1B365D;font-size:1.85rem;font-weight:800;'>ORGANIZADOR DE REPORTES DE EXCEL</h1>"
-            "<p style='text-align:center;margin:4px 0 0 0;color:#334155;font-size:0.98rem;'>Herramienta para la organización, estructuración y generación de reportes institucionales</p>",
-            unsafe_allow_html=True,
-        )
+        st.title("ORGANIZADOR DE REPORTES DE EXCEL")
+        st.caption("Herramienta para la organización, estructuración y generación de reportes institucionales")
     with col_r:
         if os.path.isfile(logo_mtpe):
             st.image(logo_mtpe, width=240)
@@ -560,32 +550,92 @@ def _render_columns_editor() -> None:
         f"Mostrando **{len(filtered)}** de **{len(cols_sorted)}** encabezados originales"
     )
 
-    total_filtered = len(filtered)
-    table_items = [
-        {
-            "cid": int(c["col_index"]),
-            "order": int(c.get("order", i + 1)),
-            "selected": bool(c.get("selected", False)),
-            "orig": str(c.get("original_header", "")),
-            "group": str(c.get("group_header") or ""),
-            "final": str(c.get("final_header") or c.get("original_header", "")),
-            "format": c.get("format") if c.get("format") in FORMAT_OPTIONS else "auto",
-            "width": float(c["width"]) if c.get("width") not in (None, "") else None,
-            "is_first": i == 0,
-            "is_last": i >= total_filtered - 1,
-        }
-        for i, c in enumerate(filtered)
-    ]
+    if not filtered:
+        st.info("No hay columnas que coincidan con el filtro.")
+    else:
+        visible_cids = [int(c["col_index"]) for c in filtered]
+        cid_map = {int(c["col_index"]): c for c in filtered}
 
-    table_res = _UNIFIED_COLUMNS_TABLE(
-        data={
-            "items": table_items,
-            "format_options": FORMAT_OPTIONS,
-        },
-        key="unified_col_table",
-    )
-    if isinstance(table_res, dict) and _handle_unified_table_action(table_res, filtered):
-        st.rerun()
+        rc1, rc2, rc3, rc4, rc5 = st.columns([2.6, 0.85, 0.85, 0.95, 0.95], vertical_alignment="bottom")
+        with rc1:
+            move_cid = st.selectbox(
+                "Reordenar columna",
+                options=visible_cids,
+                format_func=lambda cid: str(cid_map[cid].get("final_header") or cid_map[cid]["original_header"]),
+                key="reorder_target_cid",
+            )
+        vis_pos = visible_cids.index(move_cid)
+        with rc2:
+            if st.button("↑ Subir", disabled=(vis_pos == 0), key="btn_move_up", use_container_width=True):
+                st.session_state.columns = _move_column_step(st.session_state.columns, visible_cids, move_cid, -1)
+                st.session_state.order_mode = "personalizado"
+                st.session_state.generated_excel_bytes = None
+                st.rerun()
+        with rc3:
+            if st.button("↓ Bajar", disabled=(vis_pos >= len(visible_cids) - 1), key="btn_move_down", use_container_width=True):
+                st.session_state.columns = _move_column_step(st.session_state.columns, visible_cids, move_cid, +1)
+                st.session_state.order_mode = "personalizado"
+                st.session_state.generated_excel_bytes = None
+                st.rerun()
+        with rc4:
+            if st.button("⤒ Inicio", disabled=(vis_pos == 0), key="btn_move_top", use_container_width=True):
+                st.session_state.columns = _move_column_to_target(st.session_state.columns, move_cid, visible_cids[0])
+                st.session_state.order_mode = "personalizado"
+                st.session_state.generated_excel_bytes = None
+                st.rerun()
+        with rc5:
+            if st.button("⤓ Final", disabled=(vis_pos >= len(visible_cids) - 1), key="btn_move_bottom", use_container_width=True):
+                st.session_state.columns = _move_column_to_target(st.session_state.columns, move_cid, visible_cids[-1])
+                st.session_state.order_mode = "personalizado"
+                st.session_state.generated_excel_bytes = None
+                st.rerun()
+
+        display_rows = [
+            {
+                "col_index": int(c["col_index"]),
+                "Orden": int(c.get("order", i + 1)),
+                "Incluir": bool(c.get("selected", False)),
+                "Encabezado original": str(c.get("original_header", "")),
+                "Agrupación": str(c.get("group_header") or ""),
+                "Encabezado final": str(c.get("final_header") or c.get("original_header", "")),
+                "Formato": c.get("format") if c.get("format") in FORMAT_OPTIONS else "auto",
+                "Ancho": float(c["width"]) if c.get("width") not in (None, "") else None,
+            }
+            for i, c in enumerate(filtered)
+        ]
+        display_df = pd.DataFrame(display_rows)
+
+        edited_df = st.data_editor(
+            display_df,
+            use_container_width=True,
+            hide_index=True,
+            height=460,
+            column_config={
+                "col_index": None,
+                "Orden": st.column_config.NumberColumn("Orden", disabled=True, width="small"),
+                "Incluir": st.column_config.CheckboxColumn("Incluir", width="small"),
+                "Encabezado original": st.column_config.TextColumn("Encabezado original", disabled=True),
+                "Agrupación": st.column_config.TextColumn("Agrupación (encabezado superior)"),
+                "Encabezado final": st.column_config.TextColumn("Encabezado final"),
+                "Formato": st.column_config.SelectboxColumn("Formato", options=FORMAT_OPTIONS, width="small"),
+                "Ancho": st.column_config.NumberColumn("Ancho", min_value=4, max_value=120, step=1, width="small"),
+            },
+            key=f"native_col_editor_{filter_mode}_{search_q}",
+        )
+
+        if not edited_df.equals(display_df):
+            by_idx = {int(c["col_index"]): c for c in st.session_state.columns}
+            for _, row in edited_df.iterrows():
+                cid = int(row["col_index"])
+                if cid in by_idx:
+                    by_idx[cid]["selected"] = bool(row["Incluir"])
+                    by_idx[cid]["final_header"] = str(row["Encabezado final"] or by_idx[cid]["original_header"])
+                    by_idx[cid]["group_header"] = str(row["Agrupación"] or "").strip()
+                    by_idx[cid]["format"] = str(row["Formato"] or "auto")
+                    by_idx[cid]["width"] = float(row["Ancho"]) if pd.notna(row["Ancho"]) else None
+            st.session_state.columns = _renumber_columns(list(by_idx.values()))
+            st.session_state.generated_excel_bytes = None
+            st.rerun()
 
     st.markdown("**Opciones de presentación e impresión**")
     opts = st.session_state.options
@@ -784,16 +834,9 @@ def _render_preview_and_export() -> None:
     theme_cfg = THEMES.get(theme_id, THEMES["llamkasun"])
 
     with st.container():
-        st.markdown(
-            f"<div style='border-radius:8px;overflow:hidden;border:1px solid #{theme_cfg['header_border']};margin-bottom:10px;'>"
-            f"<div style='background:#{theme_cfg['banner_fill']};color:#{theme_cfg['banner_font']};padding:8px 14px;font-weight:700;font-size:0.95rem;'>"
-            f"ORGANIZADOR DE REPORTES DE EXCEL — Vista previa ({theme_cfg['name']})</div>"
-            f"<div style='background:#{theme_cfg['subtitle_fill']};color:#{theme_cfg['subtitle_font']};padding:5px 14px;font-size:0.82rem;'>"
-            f"<strong>Perfil:</strong> {current_cfg.get('nombre', 'FORMATO RD')} · "
-            f"<strong>Encabezado:</strong> #{theme_cfg['group_header_fill']} · "
-            f"<strong>Fila alterna:</strong> #{theme_cfg['zebra_fill']}"
-            f"</div></div>",
-            unsafe_allow_html=True,
+        st.caption(
+            f"**Vista previa** · Estilo: **{theme_cfg['name']}** · "
+            f"Perfil: **{current_cfg.get('nombre', 'FORMATO RD')}**"
         )
 
     preview_df = pd.DataFrame(preview_table_rows, columns=unique_headers)
@@ -809,26 +852,13 @@ def _render_preview_and_export() -> None:
 
 @st.dialog("Acerca del Sistema")
 def _show_about_dialog() -> None:
-    st.markdown(
-        "<div style='border-radius:10px;overflow:hidden;border:1px solid #CBD5E1;background:#FFFFFF;'>"
-        "<div style='background:#1B365D;color:#FFFFFF;padding:10px 16px;font-weight:700;text-align:center;'>ACERCA DEL SISTEMA</div>"
-        "<div style='padding:16px 18px;color:#1E293B;text-align:center;line-height:1.55;'>"
-        "<div style='color:#0F2C59;font-weight:800;font-size:1.1rem;margin-bottom:4px;'>ORGANIZADOR DE INFORMES DE EXCEL</div>"
-        "<div style='font-weight:600;color:#334155;'>Programa Llamkasun Perú</div>"
-        "<div style='font-size:0.85rem;color:#64748B;margin-bottom:12px;'>Versión 1.0.0</div>"
-        "<div style='border-top:1px solid #E2E8F0;padding-top:10px;margin-bottom:10px;font-size:0.9rem;'>"
-        "<strong>Elaborado por:</strong><br>Unidad Funcional de Gestión de Intervenciones<br>Ministerio de Trabajo y Promoción del Empleo</div>"
-        "<div style='border-top:1px solid #E2E8F0;padding-top:10px;margin-bottom:10px;font-size:0.9rem;'>"
-        "<strong style='color:#0F2C59;'>DESARROLLO Y SOPORTE DEL SISTEMA</strong><br>Ing. Fernando Ramos Alvarado</div>"
-        "<div style='border-top:1px solid #E2E8F0;padding-top:10px;margin-bottom:10px;font-size:0.88rem;'>"
-        "<strong style='color:#0F2C59;'>Soporte y actualizaciones</strong><br>"
-        "Para reportar errores, realizar consultas o solicitar actualizaciones:<br>"
-        "<a href='mailto:framos@llamkasunperu.gob.pe'>framos@llamkasunperu.gob.pe</a></div>"
-        "<div style='border-top:1px solid #E2E8F0;padding-top:8px;font-size:0.8rem;color:#64748B;'>"
-        "© Programa Llamkasun Perú<br>Todos los derechos reservados.</div>"
-        "</div></div>",
-        unsafe_allow_html=True,
-    )
+    st.subheader("ORGANIZADOR DE INFORMES DE EXCEL")
+    st.write("**Programa Llamkasun Perú** · Versión 1.0.0")
+    st.divider()
+    st.markdown("**Elaborado por:**  \nUnidad Funcional de Gestión de Intervenciones  \nMinisterio de Trabajo y Promoción del Empleo")
+    st.markdown("**DESARROLLO Y SOPORTE DEL SISTEMA**  \nIng. Fernando Ramos Alvarado")
+    st.markdown("**Soporte y actualizaciones**  \nPara reportar errores, realizar consultas o solicitar actualizaciones:  \n[framos@llamkasunperu.gob.pe](mailto:framos@llamkasunperu.gob.pe)")
+    st.caption("© Programa Llamkasun Perú · Todos los derechos reservados.")
     st.write("")
     _, c_ok, _ = st.columns([1.2, 1.2, 1.2])
     with c_ok:
