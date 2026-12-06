@@ -2,7 +2,7 @@
 
 Punto de entrada único de la interfaz visual:
     streamlit run app.py
-Se ejecuta por defecto en http://localhost:8502 (configurado en .streamlit/config.toml).
+Se ejecuta por defecto en http://localhost:8501 (puerto administrado por Streamlit).
 """
 
 from __future__ import annotations
