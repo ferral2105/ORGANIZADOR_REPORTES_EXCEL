@@ -1,0 +1,174 @@
+{
+  "id": "formato_ds",
+  "nombre": "FORMATO DS",
+  "descripcion": "Perfil institucional independiente para reportes de Decreto Supremo (DS). Marque las columnas requeridas, defina encabezados y orden, y presione 'Guardar cambios'.",
+  "es_sistema": true,
+  "creado_en": "2026-12-04 18:45:41",
+  "actualizado_en": "2026-12-05 21:05:40",
+  "opciones": {
+    "tema": "llamkasun",
+    "titulo_reporte": "",
+    "incluir_encabezado_superior": true,
+    "incluir_resumen_indicadores": true,
+    "incluir_correlativo": false,
+    "incluir_totales": false,
+    "zebra_striping": true,
+    "orientacion": "landscape",
+    "ajustar_una_pagina_ancho": true,
+    "repetir_encabezados": true
+  },
+  "equivalencias": {
+    "OF_NOMBRE": {
+      "final_header": "OF_NOMBRE",
+      "format": "text",
+      "width": null
+    },
+    "AT_UBIGEO": {
+      "final_header": "AT_UBIGEO",
+      "format": "code",
+      "width": null
+    },
+    "DISTRITO": {
+      "final_header": "DISTRITO",
+      "format": "text",
+      "width": null
+    },
+    "DEPARTAMENTO": {
+      "final_header": "DEPARTAMENTO",
+      "format": "text",
+      "width": null
+    },
+    "PROVINCIA": {
+      "final_header": "PROVINCIA",
+      "format": "text",
+      "width": null
+    },
+    "COD_PROYECTO": {
+      "final_header": "COD_PROYECTO",
+      "format": "code",
+      "width": null
+    },
+    "FINANCIAMIENTO": {
+      "final_header": "FINANCIAMIENTO",
+      "format": "text",
+      "width": null
+    },
+    "AT_CODSNIP": {
+      "final_header": "AT_CODSNIP",
+      "format": "code",
+      "width": null
+    },
+    "AT_FECHASNIP": {
+      "final_header": "AT_FECHASNIP",
+      "format": "code",
+      "width": null
+    },
+    "MONC": {
+      "final_header": "MONC",
+      "format": "currency",
+      "width": null
+    }
+  },
+  "columnas": [
+    {
+      "original_header": "OF_NOMBRE",
+      "aliases": [],
+      "final_header": "OF_NOMBRE",
+      "group_header": "",
+      "format": "text",
+      "width": null,
+      "selected": true,
+      "order": 1
+    },
+    {
+      "original_header": "AT_UBIGEO",
+      "aliases": [],
+      "final_header": "AT_UBIGEO",
+      "group_header": "",
+      "format": "code",
+      "width": null,
+      "selected": true,
+      "order": 2
+    },
+    {
+      "original_header": "DISTRITO",
+      "aliases": [],
+      "final_header": "DISTRITO",
+      "group_header": "UBICACIÓN GEOGRÁFICA DEL PROYECTO",
+      "format": "text",
+      "width": null,
+      "selected": true,
+      "order": 3
+    },
+    {
+      "original_header": "DEPARTAMENTO",
+      "aliases": [],
+      "final_header": "DEPARTAMENTO",
+      "group_header": "UBICACIÓN GEOGRÁFICA DEL PROYECTO",
+      "format": "text",
+      "width": null,
+      "selected": true,
+      "order": 4
+    },
+    {
+      "original_header": "PROVINCIA",
+      "aliases": [],
+      "final_header": "PROVINCIA",
+      "group_header": "UBICACIÓN GEOGRÁFICA DEL PROYECTO",
+      "format": "text",
+      "width": null,
+      "selected": true,
+      "order": 5
+    },
+    {
+      "original_header": "COD_PROYECTO",
+      "aliases": [],
+      "final_header": "COD_PROYECTO",
+      "group_header": "",
+      "format": "code",
+      "width": null,
+      "selected": true,
+      "order": 6
+    },
+    {
+      "original_header": "FINANCIAMIENTO",
+      "aliases": [],
+      "final_header": "FINANCIAMIENTO",
+      "group_header": "",
+      "format": "text",
+      "width": null,
+      "selected": true,
+      "order": 7
+    },
+    {
+      "original_header": "AT_CODSNIP",
+      "aliases": [],
+      "final_header": "AT_CODSNIP",
+      "group_header": "",
+      "format": "code",
+      "width": null,
+      "selected": true,
+      "order": 8
+    },
+    {
+      "original_header": "AT_FECHASNIP",
+      "aliases": [],
+      "final_header": "AT_FECHASNIP",
+      "group_header": "",
+      "format": "code",
+      "width": null,
+      "selected": true,
+      "order": 9
+    },
+    {
+      "original_header": "MONC",
+      "aliases": [],
+      "final_header": "MONC",
+      "group_header": "",
+      "format": "currency",
+      "width": null,
+      "selected": true,
+      "order": 10
+    }
+  ]
+}

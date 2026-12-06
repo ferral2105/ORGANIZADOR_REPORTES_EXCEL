@@ -1,0 +1,22 @@
+{
+  "id": "formato_transferencia",
+  "nombre": "FORMATO TRANSFERENCIA",
+  "descripcion": "Perfil institucional independiente para reportes de Transferencia. Marque las columnas requeridas, defina encabezados y orden, y presione 'Guardar cambios'.",
+  "es_sistema": true,
+  "creado_en": "2026-12-04 18:45:41",
+  "actualizado_en": "2026-12-04 18:45:41",
+  "opciones": {
+    "tema": "llamkasun",
+    "titulo_reporte": "",
+    "incluir_encabezado_superior": true,
+    "incluir_resumen_indicadores": true,
+    "incluir_correlativo": false,
+    "incluir_totales": false,
+    "zebra_striping": true,
+    "orientacion": "landscape",
+    "ajustar_una_pagina_ancho": true,
+    "repetir_encabezados": true
+  },
+  "equivalencias": {},
+  "columnas": []
+}

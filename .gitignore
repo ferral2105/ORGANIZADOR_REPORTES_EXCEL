@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Datos de sesión, cargas y exportaciones generadas
+uploads/
+salidas/
+
+# Archivos de prueba locales innecesarios para despliegue
+pruebas/
+*.xls.bak
+
+# Temporales y sistema operativo
+*.tmp
+*.temp
+*.bak
+*.log
+~$*
+.DS_Store
+Thumbs.db
+.env
+

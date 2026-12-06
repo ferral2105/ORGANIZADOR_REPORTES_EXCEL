@@ -1,0 +1,653 @@
+{
+  "active_config_id": "default_institucional",
+  "equivalencias": {
+    "OF_NOMBRE": {
+      "final_header": "UNIDAD TERRITORIAL",
+      "group": "",
+      "format": "text",
+      "width": 18
+    },
+    "AT_UBIGEO": {
+      "final_header": "UBIGEO",
+      "group": "",
+      "format": "code",
+      "width": 12
+    },
+    "DEPARTAMENTO": {
+      "final_header": "DEPARTAMENTO",
+      "group": "UBICACIÓN GEOGRÁFICA DEL PROYECTO",
+      "format": "text",
+      "width": 16
+    },
+    "PROVINCIA": {
+      "final_header": "PROVINCIA",
+      "group": "UBICACIÓN GEOGRÁFICA DEL PROYECTO",
+      "format": "text",
+      "width": 16
+    },
+    "DISTRITO": {
+      "final_header": "DISTRITO",
+      "group": "UBICACIÓN GEOGRÁFICA DEL PROYECTO",
+      "format": "text",
+      "width": 18
+    },
+    "COD_PROYECTO": {
+      "final_header": "CÓDIGO DEL PROYECTO",
+      "group": "",
+      "format": "code",
+      "width": 18
+    },
+    "AT_CODSNIP": {
+      "final_header": "CÓDIGO ÚNICO DE INVERSIONES",
+      "group": "",
+      "format": "code",
+      "width": 16
+    },
+    "AT_TXTNOMPRO": {
+      "final_header": "NOMBRE DEL PROYECTO",
+      "group": "",
+      "format": "text",
+      "width": 52
+    },
+    "OP_NOMBRE": {
+      "final_header": "ORGANISMO PROPONENTE",
+      "group": "",
+      "format": "text",
+      "width": 30
+    },
+    "OP_CODIGO": {
+      "final_header": "CÓDIGO DEL ORGANISMO PROPONENTE",
+      "group": "",
+      "format": "code",
+      "width": 16
+    },
+    "UBIGEO_OP": {
+      "final_header": "UBIGEO_OP",
+      "group": "",
+      "format": "code",
+      "width": 12
+    },
+    "TOTALAPORTEPROGRAMA": {
+      "final_header": "TOTAL APORTE DEL PROGRAMA (S/)",
+      "group": "",
+      "format": "currency",
+      "width": 18
+    },
+    "APORTEDELPROGRAMA": {
+      "final_header": "APORTE DEL PROGRAMA (S/)",
+      "group": "",
+      "format": "currency",
+      "width": 18
+    },
+    "TOTALCOFINANCIADO": {
+      "final_header": "TOTAL COFINANCIAMIENTO (S/)",
+      "group": "",
+      "format": "currency",
+      "width": 18
+    },
+    "COFINANCIAMIENTO": {
+      "final_header": "COFINANCIAMIENTO (S/)",
+      "group": "",
+      "format": "currency",
+      "width": 18
+    },
+    "COSTOTOTAL": {
+      "final_header": "COSTO TOTAL (S/)",
+      "group": "",
+      "format": "currency",
+      "width": 18
+    },
+    "COSTODIRECTO": {
+      "final_header": "COSTO DIRECTO (S/)",
+      "group": "",
+      "format": "currency",
+      "width": 18
+    },
+    "NUME_EMPLEOS_PROGRAMADOS": {
+      "final_header": "EMPLEOS PROGRAMADOS",
+      "group": "",
+      "format": "integer",
+      "width": 15
+    },
+    "FINANCIAMIENTO": {
+      "final_header": "FINANCIAMIENTO",
+      "group": "",
+      "format": "text",
+      "width": 16
+    },
+    "TIPO_PERFIL": {
+      "final_header": "TIPO DE PERFIL",
+      "group": "",
+      "format": "text",
+      "width": 16
+    },
+    "ESTADOELEGIBILIDAD": {
+      "final_header": "ESTADO DE ELEGIBILIDAD",
+      "group": "",
+      "format": "text",
+      "width": 18
+    },
+    "AT_APTO": {
+      "final_header": "ESTADO APTO",
+      "group": "",
+      "format": "text",
+      "width": 14
+    },
+    "PLAZO_EJECUCION": {
+      "final_header": "PLAZO DE EJECUCIÓN (DÍAS)",
+      "group": "",
+      "format": "integer",
+      "width": 15
+    },
+    "MODALIDAD": {
+      "final_header": "MODALIDAD",
+      "group": "",
+      "format": "text",
+      "width": 16
+    },
+    "ETAPA": {
+      "final_header": "ETAPA",
+      "group": "",
+      "format": "text",
+      "width": 16
+    },
+    "CONVENIO": {
+      "final_header": "N° DE CONVENIO",
+      "group": "",
+      "format": "code",
+      "width": 18
+    },
+    "FECHA_REGISTRO_PROYECTO": {
+      "final_header": "FECHA DE REGISTRO",
+      "group": "",
+      "format": "date",
+      "width": 15
+    },
+    "FECHA_CREACION": {
+      "final_header": "FECHA DE CREACIÓN",
+      "group": "",
+      "format": "date",
+      "width": 15
+    },
+    "TPROYECTO": {
+      "final_header": "TIPOLOGÍA DEL PROYECTO",
+      "group": "",
+      "format": "text",
+      "width": 32
+    },
+    "UNIDAD TERRITORIAL": {
+      "final_header": "UNIDAD TERRITORIAL",
+      "group": "",
+      "format": "text",
+      "width": 18
+    },
+    "UBIGEO": {
+      "final_header": "UBIGEO",
+      "group": "",
+      "format": "code",
+      "width": 12
+    },
+    "CODIGO DEL PROYECTO PROGRAMA \"LLAMKASUN PERU\"": {
+      "final_header": "CÓDIGO DEL PROYECTO\nPROGRAMA \"LLAMKASUN PERÚ\"",
+      "group": "",
+      "format": "code",
+      "width": 20
+    },
+    "CODIGO UNICO DE INVERSIONES": {
+      "final_header": "CÓDIGO ÚNICO DE INVERSIONES",
+      "group": "",
+      "format": "code",
+      "width": 16
+    },
+    "NOMBRE DEL PROYECTO": {
+      "final_header": "NOMBRE DEL PROYECTO",
+      "group": "",
+      "format": "text",
+      "width": 52
+    },
+    "ORGANISMO PROPONENTE": {
+      "final_header": "ORGANISMO PROPONENTE",
+      "group": "",
+      "format": "text",
+      "width": 30
+    },
+    "TOTAL APORTE DEL PROGRAMA (S/)": {
+      "final_header": "TOTAL APORTE DEL PROGRAMA (S/)",
+      "group": "",
+      "format": "currency",
+      "width": 18
+    },
+    "TOTAL COFINANCIAMIENTO (S/)": {
+      "final_header": "TOTAL COFINANCIAMIENTO (S/)",
+      "group": "",
+      "format": "currency",
+      "width": 18
+    },
+    "EMPLEOS PROGRAMADOS": {
+      "final_header": "EMPLEOS PROGRAMADOS",
+      "group": "",
+      "format": "integer",
+      "width": 15
+    },
+    "N°": {
+      "final_header": "N°",
+      "group": "",
+      "format": "integer",
+      "width": 6
+    }
+  },
+  "configuraciones": [
+    {
+      "id": "default_institucional",
+      "nombre": "Modelo Institucional PIR-09 (Predeterminado)",
+      "descripcion": "Configuración institucional predeterminada basada en LISTADO ELEGIBLES PIR-09 (71 PI).xlsx: encabezados, orden, agrupación geográfica, formatos y anchos oficiales.",
+      "es_sistema": true,
+      "es_modelo_institucional": true,
+      "creado_en": "2026-12-04 16:03:17",
+      "actualizado_en": "2026-12-04 16:03:17",
+      "opciones": {
+        "tema": "llamkasun",
+        "titulo_reporte": "",
+        "incluir_correlativo": false,
+        "incluir_totales": false,
+        "zebra_striping": true
+      },
+      "columnas": [
+        {
+          "original_header": "N°",
+          "aliases": [],
+          "final_header": "N°",
+          "group": "",
+          "format": "integer",
+          "width": 6,
+          "selected": true,
+          "order": 1
+        },
+        {
+          "original_header": "OF_NOMBRE",
+          "aliases": [
+            "UNIDAD TERRITORIAL"
+          ],
+          "final_header": "UNIDAD TERRITORIAL",
+          "group": "",
+          "format": "text",
+          "width": 16,
+          "selected": true,
+          "order": 2
+        },
+        {
+          "original_header": "AT_UBIGEO",
+          "aliases": [
+            "UBIGEO"
+          ],
+          "final_header": "UBIGEO",
+          "group": "",
+          "format": "code",
+          "width": 12,
+          "selected": true,
+          "order": 3
+        },
+        {
+          "original_header": "DEPARTAMENTO",
+          "aliases": [],
+          "final_header": "DEPARTAMENTO",
+          "group": "UBICACIÓN GEOGRÁFICA DEL PROYECTO",
+          "format": "text",
+          "width": 16,
+          "selected": true,
+          "order": 4
+        },
+        {
+          "original_header": "PROVINCIA",
+          "aliases": [],
+          "final_header": "PROVINCIA",
+          "group": "UBICACIÓN GEOGRÁFICA DEL PROYECTO",
+          "format": "text",
+          "width": 15,
+          "selected": true,
+          "order": 5
+        },
+        {
+          "original_header": "DISTRITO",
+          "aliases": [],
+          "final_header": "DISTRITO",
+          "group": "UBICACIÓN GEOGRÁFICA DEL PROYECTO",
+          "format": "text",
+          "width": 16,
+          "selected": true,
+          "order": 6
+        },
+        {
+          "original_header": "COD_PROYECTO",
+          "aliases": [
+            "CÓDIGO DEL PROYECTO PROGRAMA \"LLAMKASUN PERÚ\"",
+            "CÓDIGO DEL PROYECTO"
+          ],
+          "final_header": "CÓDIGO DEL PROYECTO PROGRAMA \"LLAMKASUN PERÚ\"",
+          "group": "",
+          "format": "code",
+          "width": 20,
+          "selected": true,
+          "order": 7
+        },
+        {
+          "original_header": "AT_CODSNIP",
+          "aliases": [
+            "CÓDIGO ÚNICO DE INVERSIONES"
+          ],
+          "final_header": "CÓDIGO ÚNICO DE INVERSIONES",
+          "group": "",
+          "format": "code",
+          "width": 15,
+          "selected": true,
+          "order": 8
+        },
+        {
+          "original_header": "AT_TXTNOMPRO",
+          "aliases": [
+            "NOMBRE DEL PROYECTO"
+          ],
+          "final_header": "NOMBRE DEL PROYECTO",
+          "group": "",
+          "format": "text",
+          "width": 56,
+          "selected": true,
+          "order": 9
+        },
+        {
+          "original_header": "OP_NOMBRE",
+          "aliases": [
+            "ORGANISMO PROPONENTE"
+          ],
+          "final_header": "ORGANISMO PROPONENTE",
+          "group": "",
+          "format": "text",
+          "width": 26,
+          "selected": true,
+          "order": 10
+        },
+        {
+          "original_header": "UBIGEO_OP",
+          "aliases": [],
+          "final_header": "UBIGEO_OP",
+          "group": "",
+          "format": "code",
+          "width": 12,
+          "selected": true,
+          "order": 11
+        },
+        {
+          "original_header": "TOTALAPORTEPROGRAMA",
+          "aliases": [
+            "TOTAL APORTE DEL PROGRAMA (S/)",
+            "APORTEDELPROGRAMA"
+          ],
+          "final_header": "TOTAL APORTE DEL PROGRAMA (S/)",
+          "group": "",
+          "format": "currency",
+          "width": 17,
+          "selected": true,
+          "order": 12
+        },
+        {
+          "original_header": "TOTALCOFINANCIADO",
+          "aliases": [
+            "TOTAL COFINANCIAMIENTO (S/)",
+            "COFINANCIAMIENTO"
+          ],
+          "final_header": "TOTAL COFINANCIAMIENTO (S/)",
+          "group": "",
+          "format": "currency",
+          "width": 17,
+          "selected": true,
+          "order": 13
+        },
+        {
+          "original_header": "NUME_EMPLEOS_PROGRAMADOS",
+          "aliases": [
+            "EMPLEOS PROGRAMADOS"
+          ],
+          "final_header": "EMPLEOS PROGRAMADOS",
+          "group": "",
+          "format": "integer",
+          "width": 15,
+          "selected": true,
+          "order": 14
+        }
+      ]
+    },
+    {
+      "id": "pir09_anexo",
+      "nombre": "Formato Anexo PIR-09 (Con Totales y Agrupación)",
+      "descripcion": "Replica el formato oficial del Anexo PIR-09 con fila de totales y columna N°.",
+      "es_sistema": true,
+      "creado_en": "2026-12-04 11:19:40",
+      "actualizado_en": "2026-12-04 11:19:40",
+      "opciones": {
+        "tema": "llamkasun",
+        "titulo_reporte": "ANEXO N° 01: LISTADO DE PROYECTOS DE INVERSIÓN DEL PROGRAMA \"LLAMKASUN PERÚ\"",
+        "incluir_correlativo": false,
+        "incluir_totales": true,
+        "zebra_striping": true
+      },
+      "columnas": [
+        {
+          "original_header": "N°",
+          "aliases": [],
+          "final_header": "N°",
+          "group": "",
+          "format": "integer",
+          "selected": true,
+          "order": 1
+        },
+        {
+          "original_header": "OF_NOMBRE",
+          "aliases": [
+            "UNIDAD TERRITORIAL"
+          ],
+          "final_header": "UNIDAD TERRITORIAL",
+          "group": "",
+          "format": "text",
+          "selected": true,
+          "order": 2
+        },
+        {
+          "original_header": "AT_UBIGEO",
+          "aliases": [
+            "UBIGEO"
+          ],
+          "final_header": "UBIGEO",
+          "group": "",
+          "format": "code",
+          "selected": true,
+          "order": 3
+        },
+        {
+          "original_header": "DEPARTAMENTO",
+          "aliases": [],
+          "final_header": "DEPARTAMENTO",
+          "group": "UBICACIÓN GEOGRÁFICA DEL PROYECTO",
+          "format": "text",
+          "selected": true,
+          "order": 4
+        },
+        {
+          "original_header": "PROVINCIA",
+          "aliases": [],
+          "final_header": "PROVINCIA",
+          "group": "UBICACIÓN GEOGRÁFICA DEL PROYECTO",
+          "format": "text",
+          "selected": true,
+          "order": 5
+        },
+        {
+          "original_header": "DISTRITO",
+          "aliases": [],
+          "final_header": "DISTRITO",
+          "group": "UBICACIÓN GEOGRÁFICA DEL PROYECTO",
+          "format": "text",
+          "selected": true,
+          "order": 6
+        },
+        {
+          "original_header": "COD_PROYECTO",
+          "aliases": [
+            "CÓDIGO DEL PROYECTO PROGRAMA \"LLAMKASUN PERÚ\"",
+            "CÓDIGO DEL PROYECTO"
+          ],
+          "final_header": "CÓDIGO DEL PROYECTO\nPROGRAMA \"LLAMKASUN PERÚ\"",
+          "group": "",
+          "format": "code",
+          "selected": true,
+          "order": 7
+        },
+        {
+          "original_header": "AT_CODSNIP",
+          "aliases": [
+            "CÓDIGO ÚNICO DE INVERSIONES"
+          ],
+          "final_header": "CÓDIGO ÚNICO DE INVERSIONES",
+          "group": "",
+          "format": "code",
+          "selected": true,
+          "order": 8
+        },
+        {
+          "original_header": "AT_TXTNOMPRO",
+          "aliases": [
+            "NOMBRE DEL PROYECTO"
+          ],
+          "final_header": "NOMBRE DEL PROYECTO",
+          "group": "",
+          "format": "text",
+          "selected": true,
+          "order": 9
+        },
+        {
+          "original_header": "OP_NOMBRE",
+          "aliases": [
+            "ORGANISMO PROPONENTE"
+          ],
+          "final_header": "ORGANISMO PROPONENTE",
+          "group": "",
+          "format": "text",
+          "selected": true,
+          "order": 10
+        },
+        {
+          "original_header": "TOTALAPORTEPROGRAMA",
+          "aliases": [
+            "TOTAL APORTE DEL PROGRAMA (S/)",
+            "APORTEDELPROGRAMA"
+          ],
+          "final_header": "TOTAL APORTE DEL PROGRAMA (S/)",
+          "group": "",
+          "format": "currency",
+          "selected": true,
+          "order": 11
+        },
+        {
+          "original_header": "TOTALCOFINANCIADO",
+          "aliases": [
+            "TOTAL COFINANCIAMIENTO (S/)",
+            "COFINANCIAMIENTO"
+          ],
+          "final_header": "TOTAL COFINANCIAMIENTO (S/)",
+          "group": "",
+          "format": "currency",
+          "selected": true,
+          "order": 12
+        },
+        {
+          "original_header": "NUME_EMPLEOS_PROGRAMADOS",
+          "aliases": [
+            "EMPLEOS PROGRAMADOS"
+          ],
+          "final_header": "EMPLEOS PROGRAMADOS",
+          "group": "",
+          "format": "integer",
+          "selected": true,
+          "order": 13
+        }
+      ]
+    },
+    {
+      "id": "basico_6_columnas",
+      "nombre": "Resumen Básico (6 Columnas Clave)",
+      "descripcion": "Selección compacta de Unidad Territorial, Ubigeo, Ubicación Geográfica y Código del Proyecto.",
+      "es_sistema": true,
+      "creado_en": "2026-12-04 11:19:40",
+      "actualizado_en": "2026-12-04 11:19:40",
+      "opciones": {
+        "tema": "azul",
+        "titulo_reporte": "",
+        "incluir_correlativo": false,
+        "incluir_totales": false,
+        "zebra_striping": true
+      },
+      "columnas": [
+        {
+          "original_header": "OF_NOMBRE",
+          "aliases": [
+            "UNIDAD TERRITORIAL"
+          ],
+          "final_header": "UNIDAD TERRITORIAL",
+          "group": "",
+          "format": "text",
+          "selected": true,
+          "order": 1
+        },
+        {
+          "original_header": "AT_UBIGEO",
+          "aliases": [
+            "UBIGEO"
+          ],
+          "final_header": "UBIGEO",
+          "group": "",
+          "format": "code",
+          "selected": true,
+          "order": 2
+        },
+        {
+          "original_header": "DEPARTAMENTO",
+          "aliases": [],
+          "final_header": "DEPARTAMENTO",
+          "group": "UBICACIÓN GEOGRÁFICA DEL PROYECTO",
+          "format": "text",
+          "selected": true,
+          "order": 3
+        },
+        {
+          "original_header": "PROVINCIA",
+          "aliases": [],
+          "final_header": "PROVINCIA",
+          "group": "UBICACIÓN GEOGRÁFICA DEL PROYECTO",
+          "format": "text",
+          "selected": true,
+          "order": 4
+        },
+        {
+          "original_header": "DISTRITO",
+          "aliases": [],
+          "final_header": "DISTRITO",
+          "group": "UBICACIÓN GEOGRÁFICA DEL PROYECTO",
+          "format": "text",
+          "selected": true,
+          "order": 5
+        },
+        {
+          "original_header": "COD_PROYECTO",
+          "aliases": [
+            "CÓDIGO DEL PROYECTO PROGRAMA \"LLAMKASUN PERÚ\"",
+            "CÓDIGO DEL PROYECTO"
+          ],
+          "final_header": "CÓDIGO DEL PROYECTO",
+          "group": "",
+          "format": "code",
+          "selected": true,
+          "order": 6
+        }
+      ]
+    }
+  ]
+}

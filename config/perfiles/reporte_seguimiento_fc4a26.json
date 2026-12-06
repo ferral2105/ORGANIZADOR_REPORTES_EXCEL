@@ -1,0 +1,22 @@
+{
+  "id": "reporte_seguimiento_fc4a26",
+  "nombre": "REPORTE SEGUIMIENTO",
+  "descripcion": "Configuración personalizada creada desde cero.",
+  "es_sistema": false,
+  "creado_en": "2026-12-05 21:04:44",
+  "actualizado_en": "2026-12-05 21:04:44",
+  "opciones": {
+    "tema": "llamkasun",
+    "titulo_reporte": "",
+    "incluir_encabezado_superior": true,
+    "incluir_resumen_indicadores": true,
+    "incluir_correlativo": false,
+    "incluir_totales": false,
+    "zebra_striping": true,
+    "orientacion": "landscape",
+    "ajustar_una_pagina_ancho": true,
+    "repetir_encabezados": true
+  },
+  "equivalencias": {},
+  "columnas": []
+}

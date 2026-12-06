@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Organizador de Reportes Excel — Dos Hojas</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+</head>
+<body>
+  <!-- Barra superior institucional -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">📊</div>
+        <div>
+          <h1>Organizador de Reportes Excel</h1>
+          <p class="subtitle">Administrador de perfiles institucionales · Salida en 2 hojas: <strong>ORIGINAL</strong> (íntegra) + <strong>REPORTE FINAL</strong> (encabezado de una fila)</p>
+        </div>
+      </div>
+      <div class="header-badges">
+        <span class="badge badge-sheet">Soporta .XLSX · .XLS · .XML</span>
+        <span class="badge badge-sheet">Hoja 1: ORIGINAL</span>
+        <span class="badge badge-final">Hoja 2: REPORTE FINAL</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- PASO 1: CARGA DE ARCHIVO -->
+    <section class="card" id="section-upload">
+      <div class="card-header">
+        <div class="step-title">
+          <span class="step-num">1</span>
+          <div>
+            <h2>Cargar reporte del sistema (Excel o XML)</h2>
+            <p class="muted">Cargue un archivo <strong>.xlsx</strong>, <strong>.xls</strong> o <strong>.xml</strong>. Se aplicará el perfil institucional activo (<strong>FORMATO RD</strong> por defecto) y la <strong>Hoja 1: ORIGINAL</strong> conservará todas las columnas y registros intactos.</p>
+          </div>
+        </div>
+        <div id="file-summary-pill" class="file-pill hidden"></div>
+      </div>
+
+      <div class="upload-grid">
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Seleccionar o arrastrar archivo Excel o XML">
+          <input type="file" id="file-input" accept=".xlsx,.xls,.xml" hidden />
+          <div class="dropzone-icon">📁</div>
+          <div class="dropzone-text">
+            <strong>Arrastre aquí su archivo Excel (.xlsx / .xls) o XML (.xml)</strong>
+            <span>o haga clic para seleccionar desde su equipo</span>
+          </div>
+        </div>
+
+        <div class="samples-panel">
+          <div class="samples-title">Archivos disponibles en <code>pruebas/</code></div>
+          <div id="sample-files-list" class="sample-buttons">
+            <span class="muted small">Buscando archivos de prueba...</span>
+          </div>
+          <div id="sheet-selector-wrap" class="sheet-selector hidden">
+            <label for="sheet-select">Hoja origen a procesar:</label>
+            <select id="sheet-select"></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resumen de archivo cargado -->
+      <div id="file-stats-bar" class="stats-bar hidden">
+        <div class="stat-item">
+          <span class="stat-label">Archivo cargado</span>
+          <strong id="stat-filename">—</strong>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Formato detectado</span>
+          <strong id="stat-format">—</strong>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Registros totales (Hoja 1 y 2)</span>
+          <strong id="stat-records">0</strong>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Encabezados originales (Hoja 1)</span>
+          <strong id="stat-orig-cols">0</strong>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Columnas marcadas (Hoja 2)</span>
+          <strong id="stat-sel-cols" class="text-accent">0</strong>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Perfil activo</span>
+          <strong id="stat-active-profile">—</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADMINISTRADOR DE CONFIGURACIONES GUARDADAS (SIEMPRE DISPONIBLE TRAS CARGAR O TAMBIÉN PARA GESTIONAR PERFILES) -->
+    <section class="card config-card" id="section-configs">
+      <div class="config-header-line">
+        <label for="config-select" class="config-main-title">
+          Configuración guardada (modelo institucional o perfiles personalizados)
+        </label>
+        <div id="config-meta-info" class="config-meta-info">—</div>
+      </div>
+
+      <div class="config-row">
+        <div class="config-select-group">
+          <div class="config-controls">
+            <select id="config-select" class="select-lg" aria-label="Seleccionar configuración guardada"></select>
+            <button type="button" id="btn-apply-config" class="btn btn-secondary" title="Aplicar la configuración seleccionada al reporte actual">
+              Aplicar configuración
+            </button>
+            <button type="button" id="btn-set-default" class="btn btn-ghost" title="Establecer este perfil como predeterminado para futuras cargas">
+              ★ Usar por defecto
+            </button>
+          </div>
+        </div>
+
+        <div class="config-actions">
+          <button type="button" id="btn-save-current" class="btn btn-outline" title="Guardar los cambios actuales exclusivamente en el perfil seleccionado">
+            💾 Guardar cambios
+          </button>
+          <button type="button" id="btn-create-new" class="btn btn-primary-soft" title="Crear una nueva configuración desde cero, desde el estado actual o a partir de otra existente">
+            ＋ Crear nueva configuración
+          </button>
+          <button type="button" id="btn-save-as-new" class="btn btn-secondary" title="Guardar la selección y orden actuales como un nuevo perfil sin alterar el perfil activo">
+            Guardar como nueva
+          </button>
+          <button type="button" id="btn-duplicate-config" class="btn btn-ghost" title="Duplicar la configuración seleccionada en un nuevo perfil independiente">
+            📋 Duplicar
+          </button>
+          <button type="button" id="btn-rename-config" class="btn btn-ghost" title="Cambiar el nombre de una configuración personalizada">
+            ✏️ Cambiar nombre
+          </button>
+          <button type="button" id="btn-reset-profile" class="btn btn-ghost" title="Recuperar los valores predeterminados de este perfil">
+            ↺ Recuperar valores predeterminados
+          </button>
+          <button type="button" id="btn-delete-config" class="btn btn-danger-ghost" title="Eliminar configuración personalizada (FORMATO RD, FORMATO TRANSFERENCIA y FORMATO DS están protegidos)">
+            🗑 Eliminar
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ÁREA DE TRABAJO (VISIBLE TRAS CARGAR UN ARCHIVO) -->
+    <div id="workspace" class="hidden">
+
+      <!-- PASO 2: INTERFAZ VISUAL PARA SELECCIONAR Y ORDENAR COLUMNAS -->
+      <section class="card" id="section-columns">
+        <div class="card-header">
+          <div class="step-title">
+            <span class="step-num">2</span>
+            <div>
+              <h2>Seleccionar y ordenar columnas para la Hoja 2 (REPORTE FINAL)</h2>
+              <p class="muted">Marque o desmarque la casilla al inicio de cada fila. La hoja <strong>REPORTE FINAL</strong> se generará con <strong>una sola fila de encabezados</strong> (sin celdas combinadas) y filtros Excel activos en todas las columnas.</p>
+            </div>
+          </div>
+          <div class="header-actions-inline">
+            <button type="button" id="btn-reset-default" class="btn btn-secondary" title="Recuperar los valores predeterminados del perfil activo">
+              ↺ Recuperar valores predeterminados
+            </button>
+            <button type="button" id="btn-reset-original" class="btn btn-ghost" title="Mostrar las columnas en el orden original del archivo cargado">
+              Orden original Excel
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra de estado de modo de orden y resumen total -->
+        <div class="order-status-bar">
+          <div class="order-mode-wrap">
+            <span class="order-mode-label">Modo actual:</span>
+            <span id="order-mode-badge" class="mode-badge mode-institucional">🏛 FORMATO RD (Institucional)</span>
+          </div>
+          <div id="columns-live-summary" class="columns-live-summary">
+            Mostrando 0 de 0 encabezados originales
+          </div>
+        </div>
+
+        <!-- Barra de filtros y acciones rápidas -->
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="col-search" placeholder="Buscar por encabezado original o final..." />
+            </div>
+            <div class="filter-pills" role="group" aria-label="Filtrar columnas">
+              <button type="button" class="pill active" data-filter="all">Todos (<span id="count-all">0</span>)</button>
+              <button type="button" class="pill" data-filter="selected">Seleccionados (<span id="count-selected">0</span>)</button>
+              <button type="button" class="pill" data-filter="unselected">No seleccionados (<span id="count-unselected">0</span>)</button>
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <button type="button" id="btn-toggle-expand" class="btn btn-sm btn-ghost">⤢ Expandir lista</button>
+            <button type="button" id="btn-pack-selected" class="btn btn-sm btn-ghost">⬆ Agrupar marcadas arriba</button>
+            <button type="button" id="btn-select-all" class="btn btn-sm btn-ghost">Activar todas</button>
+            <button type="button" id="btn-deselect-all" class="btn btn-sm btn-ghost">Desactivar todas</button>
+          </div>
+        </div>
+
+        <!-- Tabla interactiva con CHECKBOX al inicio de cada fila (sin encabezados agrupados) -->
+        <div id="column-table-wrap" class="table-wrap column-table-wrap">
+          <table class="col-table" id="columns-table">
+            <thead>
+              <tr>
+                <th class="w-sel" title="Marcar o desmarcar para incluir en REPORTE FINAL">Incluir</th>
+                <th class="w-drag" title="Arrastrar para reordenar">Mover</th>
+                <th class="w-order">Orden</th>
+                <th class="w-orig">Encabezado original</th>
+                <th class="w-final">Encabezado final (única fila)</th>
+                <th class="w-fmt">Formato</th>
+                <th class="w-width" title="Ancho en caracteres de Excel (vacío = automático)">Ancho</th>
+              </tr>
+            </thead>
+            <tbody id="columns-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- Opciones de presentación e impresión (independientes por perfil) -->
+        <div class="format-bar">
+          <div class="format-field format-title-field">
+            <label for="opt-titulo">Título del reporte (opcional — si se deja vacío se asigna automáticamente):</label>
+            <input type="text" id="opt-titulo" placeholder="REPORTE DE ACTIVIDADES DE INTERVENCIÓN INMEDIATA / PROYECTOS DE INVERSIÓN" />
+          </div>
+          <div class="format-field">
+            <label for="opt-tema">Estilo institucional:</label>
+            <select id="opt-tema"></select>
+          </div>
+          <div class="format-field">
+            <label for="opt-orientacion">Impresión:</label>
+            <select id="opt-orientacion">
+              <option value="landscape">Horizontal (A4)</option>
+              <option value="portrait">Vertical (A4)</option>
+            </select>
+          </div>
+          <div class="format-checks">
+            <label class="check-label" title="Incluye título, Programa Llamkasun Perú y fecha de generación. Si se desactiva, no se insertan filas adicionales.">
+              <input type="checkbox" id="opt-encabezado-superior" checked />
+              <span>Encabezado superior</span>
+            </label>
+            <label class="check-label" title="Muestra indicadores resumen encima de la tabla">
+              <input type="checkbox" id="opt-resumen-kpis" checked />
+              <span>Indicadores resumen (KPIs)</span>
+            </label>
+            <label class="check-label">
+              <input type="checkbox" id="opt-correlativo" />
+              <span>Agregar columna N°</span>
+            </label>
+            <label class="check-label">
+              <input type="checkbox" id="opt-totales" />
+              <span>Incluir fila TOTAL</span>
+            </label>
+            <label class="check-label">
+              <input type="checkbox" id="opt-zebra" checked />
+              <span>Filas alternas</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- PASO 3: PREVISUALIZACIÓN DE LA HOJA 2 (REPORTE FINAL) Y GENERACIÓN -->
+      <section class="card" id="section-preview">
+        <div class="card-header">
+          <div class="step-title">
+            <span class="step-num">3</span>
+            <div>
+              <h2>Vista previa de Hoja 2: REPORTE FINAL</h2>
+              <p class="muted">Muestra en tiempo real las columnas marcadas del perfil seleccionado con <strong>una sola fila de encabezados</strong> en azul oscuro, texto blanco centrado y filtros Excel activos.</p>
+            </div>
+          </div>
+
+          <div class="preview-actions">
+            <label class="rows-select-label">
+              Ver filas:
+              <select id="preview-limit-select">
+                <option value="10">10</option>
+                <option value="20" selected>20</option>
+                <option value="50">50</option>
+              </select>
+            </label>
+            <button type="button" id="btn-export" class="btn btn-export">
+              ⬇ Generar REPORTE_ORGANIZADO.xlsx
+            </button>
+          </div>
+        </div>
+
+        <div id="preview-container" class="excel-preview-shell">
+          <div id="preview-banner" class="excel-banner-preview hidden">
+            <div id="preview-title-bar" class="excel-banner-title"></div>
+            <div id="preview-subtitle-bar" class="excel-banner-sub"></div>
+          </div>
+          <div id="preview-kpi-bar" class="excel-kpi-grid hidden"></div>
+          <div class="preview-scroll">
+            <table id="preview-table" class="excel-preview-table theme-llamkasun">
+              <thead id="preview-thead"></thead>
+              <tbody id="preview-tbody"></tbody>
+              <tfoot id="preview-tfoot"></tfoot>
+            </table>
+          </div>
+          <div class="excel-sheet-tabs">
+            <div class="sheet-tab sheet-tab-orig">
+              🔒 Hoja 1: <strong>ORIGINAL</strong> <span id="tab-orig-info"></span>
+            </div>
+            <div class="sheet-tab sheet-tab-final active">
+              ✨ Hoja 2: <strong>REPORTE FINAL</strong> <span id="tab-final-info"></span>
+            </div>
+            <div class="sheet-tab-note" id="preview-footer-note"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- MODAL: CREAR / GUARDAR COMO NUEVA CONFIGURACIÓN -->
+  <div id="modal-new-config" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">Crear nueva configuración</h3>
+        <button type="button" class="modal-close" id="btn-close-modal" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted small">Cada configuración se guarda en su propio archivo JSON independiente, sin alterar FORMATO RD, FORMATO TRANSFERENCIA, FORMATO DS ni los demás perfiles.</p>
+        <div class="form-group">
+          <label for="new-cfg-name">Nombre de la nueva configuración *</label>
+          <input type="text" id="new-cfg-name" placeholder="Ej. FORMATO AII, FORMATO PI, FORMATO ELEGIBLES, FORMATO CONVENIOS..." maxlength="80" />
+        </div>
+        <div class="form-group">
+          <label for="new-cfg-desc">Descripción (opcional)</label>
+          <input type="text" id="new-cfg-desc" placeholder="Ej. Columnas y orden para seguimiento de convenios" maxlength="160" />
+        </div>
+        <div class="form-group">
+          <label>Punto de partida:</label>
+          <div class="radio-stack">
+            <label class="radio-option">
+              <input type="radio" name="new-cfg-mode" value="current" checked />
+              <span><strong>Usar la selección, encabezados y orden actuales en pantalla</strong></span>
+            </label>
+            <label class="radio-option">
+              <input type="radio" name="new-cfg-mode" value="blank" />
+              <span><strong>Crear desde cero</strong> (sin columnas marcadas inicialmente)</span>
+            </label>
+            <label class="radio-option">
+              <input type="radio" name="new-cfg-mode" value="from_config" />
+              <span><strong>Partir de una configuración existente</strong></span>
+            </label>
+          </div>
+        </div>
+        <div class="form-group hidden" id="new-cfg-source-wrap">
+          <label for="new-cfg-source">Configuración base a tomar como punto de partida:</label>
+          <select id="new-cfg-source"></select>
+        </div>
+        <label class="check-label mt-sm">
+          <input type="checkbox" id="new-cfg-default" checked />
+          <span>Establecer como configuración predeterminada para futuras cargas</span>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="btn-cancel-modal">Cancelar</button>
+        <button type="button" class="btn btn-export" id="btn-confirm-new-cfg">Guardar nueva configuración</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CAMBIAR NOMBRE / DUPLICAR CONFIGURACIÓN -->
+  <div id="modal-name-action" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-name-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-name-title">Cambiar nombre</h3>
+        <button type="button" class="modal-close" id="btn-close-name-modal" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="modal-name-help" class="muted small"></p>
+        <div class="form-group">
+          <label for="name-action-input">Nuevo nombre *</label>
+          <input type="text" id="name-action-input" maxlength="80" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="btn-cancel-name-modal">Cancelar</button>
+        <button type="button" class="btn btn-primary-soft" id="btn-confirm-name-modal">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INDICADOR DE CARGA GLOBAL -->
+  <div id="loading-overlay" class="loading-overlay hidden">
+    <div class="loading-box">
+      <div class="spinner"></div>
+      <p id="loading-text">Procesando archivo...</p>
+    </div>
+  </div>
+
+  <!-- NOTIFICACIONES TOAST -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

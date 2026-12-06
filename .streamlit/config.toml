@@ -1,0 +1,6 @@
+[server]
+port = 8502
+maxUploadSize = 200
+
+[browser]
+gatherUsageStats = false

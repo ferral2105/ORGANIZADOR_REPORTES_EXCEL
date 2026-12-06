@@ -1,0 +1,199 @@
+{
+  "id": "formato_aii_c4271b",
+  "nombre": "FORMATO AII",
+  "descripcion": "Configuración personalizada guardada por el usuario.",
+  "es_sistema": false,
+  "creado_en": "2026-12-06 09:44:45",
+  "actualizado_en": "2026-12-06 09:48:21",
+  "opciones": {
+    "tema": "verde_claro",
+    "titulo_reporte": "",
+    "incluir_encabezado_superior": true,
+    "incluir_resumen_indicadores": false,
+    "incluir_correlativo": false,
+    "incluir_totales": false,
+    "zebra_striping": true,
+    "orientacion": "landscape",
+    "ajustar_una_pagina_ancho": true,
+    "repetir_encabezados": true
+  },
+  "equivalencias": {
+    "OF_NOMBRE": {
+      "final_header": "UNIDAD TERRITORIAL",
+      "format": "text",
+      "width": 18.0
+    },
+    "AT_UBIGEO": {
+      "final_header": "UBIGEO",
+      "format": "code",
+      "width": 15.0
+    },
+    "DEPARTAMENTO": {
+      "final_header": "DEPARTAMENTO",
+      "format": "text",
+      "width": 17.0
+    },
+    "PROVINCIA": {
+      "final_header": "PROVINCIA",
+      "format": "text",
+      "width": 17.0
+    },
+    "DISTRITO": {
+      "final_header": "DISTRITO",
+      "format": "text",
+      "width": 18.0
+    },
+    "COD_PROYECTO": {
+      "final_header": "CÓDIGO DE LA ACTIVIDAD PROGRAMA \"LLAMKASUN PERÚ\"",
+      "format": "code",
+      "width": 22.0
+    },
+    "AT_TXTNOMPRO": {
+      "final_header": "NOMBRE DE LA ACTIVIDAD",
+      "format": "text",
+      "width": 54.0
+    },
+    "OP_NOMBRE": {
+      "final_header": "ORGANISMO PROPONENTE",
+      "format": "text",
+      "width": 30.0
+    },
+    "TOTALAPORTEPROGRAMA": {
+      "final_header": "TOTAL APORTE DEL PROGRAMA (S/)",
+      "format": "currency",
+      "width": 21.0
+    },
+    "TOTALCOFINANCIADO": {
+      "final_header": "TOTAL COFINANCIAMIENTO (S/)",
+      "format": "currency",
+      "width": 21.0
+    },
+    "NUME_EMPLEOS_PROGRAMADOS": {
+      "final_header": "EMPLEOS PROGRAMADOS",
+      "format": "integer",
+      "width": 16.0
+    },
+    "PLAZO_EJECUCION": {
+      "final_header": "PLAZO DE EJECUCIÓN (DÍAS)",
+      "format": "integer",
+      "width": 16.0
+    },
+    "CONVENIO": {
+      "final_header": "N° DE CONVENIO",
+      "format": "code",
+      "width": 18.0
+    }
+  },
+  "columnas": [
+    {
+      "original_header": "OF_NOMBRE",
+      "aliases": [],
+      "final_header": "UNIDAD TERRITORIAL",
+      "group_header": "",
+      "format": "text",
+      "width": 18.0,
+      "selected": true,
+      "order": 1
+    },
+    {
+      "original_header": "AT_UBIGEO",
+      "aliases": [],
+      "final_header": "UBIGEO",
+      "group_header": "",
+      "format": "code",
+      "width": 15.0,
+      "selected": true,
+      "order": 2
+    },
+    {
+      "original_header": "DEPARTAMENTO",
+      "aliases": [],
+      "final_header": "DEPARTAMENTO",
+      "group_header": "UBICACIÓN GEOGRÁFICA DE LA ACTIVIDAD",
+      "format": "text",
+      "width": 17.0,
+      "selected": true,
+      "order": 3
+    },
+    {
+      "original_header": "PROVINCIA",
+      "aliases": [],
+      "final_header": "PROVINCIA",
+      "group_header": "UBICACIÓN GEOGRÁFICA DE LA ACTIVIDAD",
+      "format": "text",
+      "width": 17.0,
+      "selected": true,
+      "order": 4
+    },
+    {
+      "original_header": "DISTRITO",
+      "aliases": [],
+      "final_header": "DISTRITO",
+      "group_header": "UBICACIÓN GEOGRÁFICA DE LA ACTIVIDAD",
+      "format": "text",
+      "width": 18.0,
+      "selected": true,
+      "order": 5
+    },
+    {
+      "original_header": "COD_PROYECTO",
+      "aliases": [],
+      "final_header": "CÓDIGO DE LA ACTIVIDAD PROGRAMA \"LLAMKASUN PERÚ\"",
+      "group_header": "",
+      "format": "code",
+      "width": 22.0,
+      "selected": true,
+      "order": 6
+    },
+    {
+      "original_header": "AT_TXTNOMPRO",
+      "aliases": [],
+      "final_header": "NOMBRE DE LA ACTIVIDAD",
+      "group_header": "",
+      "format": "text",
+      "width": 54.0,
+      "selected": true,
+      "order": 7
+    },
+    {
+      "original_header": "OP_NOMBRE",
+      "aliases": [],
+      "final_header": "ORGANISMO PROPONENTE",
+      "group_header": "",
+      "format": "text",
+      "width": 30.0,
+      "selected": true,
+      "order": 8
+    },
+    {
+      "original_header": "TOTALAPORTEPROGRAMA",
+      "aliases": [],
+      "final_header": "TOTAL APORTE DEL PROGRAMA (S/)",
+      "group_header": "",
+      "format": "currency",
+      "width": 21.0,
+      "selected": true,
+      "order": 9
+    },
+    {
+      "original_header": "TOTALCOFINANCIADO",
+      "aliases": [],
+      "final_header": "TOTAL COFINANCIAMIENTO (S/)",
+      "group_header": "",
+      "format": "currency",
+      "width": 21.0,
+      "selected": true,
+      "order": 10
+    },
+    {
+      "original_header": "NUME_EMPLEOS_PROGRAMADOS",
+      "aliases": [],
+      "final_header": "EMPLEOS PROGRAMADOS",
+      "group_header": "",
+      "format": "integer",
+      "width": 16.0,
+      "selected": true,
+      "order": 11
+    }
+  ]
+}
