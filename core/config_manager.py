@@ -24,6 +24,9 @@ import datetime
 import json
 import os
 import re
+import urllib.error
+import urllib.parse
+import urllib.request
 import uuid
 from typing import Any
 
@@ -396,8 +399,162 @@ def _sanitize_columns(columnas: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sanitized
 
 
+def _get_supabase_settings() -> dict[str, str] | None:
+    """Lee credenciales de Supabase desde Streamlit Secrets o variables de entorno (sin exponer claves)."""
+    url = os.environ.get("SUPABASE_URL", "").strip()
+    key = os.environ.get("SUPABASE_KEY", "").strip()
+    try:
+        import streamlit as st
+        if hasattr(st, "secrets"):
+            url = url or str(st.secrets.get("SUPABASE_URL", "")).strip()
+            key = key or str(st.secrets.get("SUPABASE_KEY", "")).strip()
+    except Exception:
+        pass
+    if not url or not key:
+        return None
+    return {
+        "url": url.rstrip("/"),
+        "key": key,
+    }
+
+
+class _SupabaseProfileStorage:
+    """Cliente REST ligero (PostgREST) para almacenamiento persistente y compartido en Supabase."""
+
+    def __init__(self, settings: dict[str, str]) -> None:
+        self.base_url = settings["url"]
+        self.api_key = settings["key"]
+
+    def _request(
+        self,
+        method: str,
+        table_and_query: str,
+        payload: Any = None,
+        prefer: str | None = None,
+    ) -> Any:
+        url = f"{self.base_url}/rest/v1/{table_and_query}"
+        headers = {
+            "apikey": self.api_key,
+            "Authorization": f"Bearer {self.api_key}",
+            "Accept": "application/json",
+            "User-Agent": "ORGANIZADOR_REPORTES_EXCEL",
+        }
+        if prefer:
+            headers["Prefer"] = prefer
+        data = None
+        if payload is not None:
+            headers["Content-Type"] = "application/json"
+            data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        req = urllib.request.Request(url, data=data, headers=headers, method=method)
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            raw = resp.read().decode("utf-8")
+            return json.loads(raw) if raw else []
+
+    def list_profiles(self) -> list[dict[str, Any]]:
+        rows = self._request("GET", "perfiles_config?select=*")
+        return rows if isinstance(rows, list) else []
+
+    def insert_profile(self, profile: dict[str, Any]) -> dict[str, Any]:
+        row = {
+            "id": profile["id"],
+            "nombre": profile["nombre"],
+            "descripcion": profile.get("descripcion", ""),
+            "es_sistema": bool(profile.get("es_sistema", False)),
+            "creado_en": profile.get("creado_en") or _now_str(),
+            "actualizado_en": profile.get("actualizado_en") or _now_str(),
+            "version": int(profile.get("version", 1)),
+            "opciones": profile.get("opciones") or {},
+            "equivalencias": profile.get("equivalencias") or {},
+            "columnas": profile.get("columnas") or [],
+        }
+        res = self._request(
+            "POST",
+            "perfiles_config",
+            payload=row,
+            prefer="return=representation",
+        )
+        return res[0] if isinstance(res, list) and res else row
+
+    def upsert_profile(self, profile: dict[str, Any]) -> dict[str, Any]:
+        row = {
+            "id": profile["id"],
+            "nombre": profile["nombre"],
+            "descripcion": profile.get("descripcion", ""),
+            "es_sistema": bool(profile.get("es_sistema", False)),
+            "creado_en": profile.get("creado_en") or _now_str(),
+            "actualizado_en": profile.get("actualizado_en") or _now_str(),
+            "version": int(profile.get("version", 1)),
+            "opciones": profile.get("opciones") or {},
+            "equivalencias": profile.get("equivalencias") or {},
+            "columnas": profile.get("columnas") or [],
+        }
+        res = self._request(
+            "POST",
+            "perfiles_config?on_conflict=id",
+            payload=row,
+            prefer="resolution=merge-duplicates,return=representation",
+        )
+        return res[0] if isinstance(res, list) and res else row
+
+    def update_profile_optimistic(self, profile: dict[str, Any], expected_version: int) -> dict[str, Any]:
+        """Actualiza con bloqueo optimista (version) para evitar sobrescritura entre usuarios simultáneos."""
+        pid_q = urllib.parse.quote(str(profile["id"]), safe="")
+        next_version = int(expected_version) + 1
+        patch_body = {
+            "nombre": profile["nombre"],
+            "descripcion": profile.get("descripcion", ""),
+            "actualizado_en": profile.get("actualizado_en") or _now_str(),
+            "version": next_version,
+            "opciones": profile.get("opciones") or {},
+            "equivalencias": profile.get("equivalencias") or {},
+            "columnas": profile.get("columnas") or [],
+        }
+        res = self._request(
+            "PATCH",
+            f"perfiles_config?id=eq.{pid_q}&version=eq.{int(expected_version)}",
+            payload=patch_body,
+            prefer="return=representation",
+        )
+        if not isinstance(res, list) or len(res) == 0:
+            raise ValueError(
+                f"El perfil '{profile['nombre']}' fue modificado por otro usuario. "
+                "Presione 'Aplicar configuración' para cargar la versión más reciente antes de guardar."
+            )
+        profile["version"] = next_version
+        return res[0]
+
+    def delete_profile(self, profile_id: str) -> None:
+        pid_q = urllib.parse.quote(str(profile_id), safe="")
+        self._request("DELETE", f"perfiles_config?id=eq.{pid_q}")
+
+    def get_meta(self) -> dict[str, Any] | None:
+        rows = self._request("GET", "perfiles_meta?meta_key=eq.global&select=*")
+        if isinstance(rows, list) and rows:
+            row = rows[0]
+            return {
+                "active_config_id": row.get("active_config_id") or FORMATO_RD_ID,
+                "order": row.get("profile_order") or list(SYSTEM_PROFILE_IDS),
+                "actualizado_en": row.get("actualizado_en") or _now_str(),
+            }
+        return None
+
+    def save_meta(self, active_config_id: str, order: list[str]) -> None:
+        body = {
+            "meta_key": "global",
+            "active_config_id": active_config_id,
+            "profile_order": order,
+            "actualizado_en": _now_str(),
+        }
+        self._request(
+            "POST",
+            "perfiles_meta?on_conflict=meta_key",
+            payload=body,
+            prefer="resolution=merge-duplicates,return=minimal",
+        )
+
+
 class ConfigManager:
-    """Administra perfiles independientes en config/perfiles/<id>.json + config/index.json."""
+    """Administra perfiles compartidos en Supabase (principal) y config/perfiles/*.json (respaldo local)."""
 
     def __init__(self, config_path: str) -> None:
         # Acepta ruta a un directorio config/ o a un archivo dentro de config/ (compatibilidad con tests)
@@ -410,9 +567,22 @@ class ConfigManager:
 
         self.profiles_dir = os.path.join(self.config_dir, "perfiles")
         self.index_path = os.path.join(self.config_dir, "index.json")
+        self._loaded_versions: dict[str, int] = {}
+
+        default_config_dir = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config"
+        )
+        self._supabase: _SupabaseProfileStorage | None = None
+        if os.path.abspath(self.config_dir) == os.path.abspath(default_config_dir):
+            sb_cfg = _get_supabase_settings()
+            if sb_cfg:
+                self._supabase = _SupabaseProfileStorage(sb_cfg)
 
         os.makedirs(self.profiles_dir, exist_ok=True)
         self._bootstrap_storage()
+
+    def is_supabase_enabled(self) -> bool:
+        return self._supabase is not None
 
     def _profile_path(self, profile_id: str) -> str:
         safe_id = re.sub(r"[^a-zA-Z0-9_-]", "_", str(profile_id))
@@ -430,6 +600,13 @@ class ConfigManager:
             return json.load(f)
 
     def _load_index(self) -> dict[str, Any]:
+        if self._supabase:
+            try:
+                remote_meta = self._supabase.get_meta()
+                if remote_meta:
+                    return remote_meta
+            except Exception:
+                pass
         if not os.path.exists(self.index_path):
             return {"active_config_id": FORMATO_RD_ID, "order": list(SYSTEM_PROFILE_IDS)}
         try:
@@ -441,6 +618,11 @@ class ConfigManager:
             return {"active_config_id": FORMATO_RD_ID, "order": list(SYSTEM_PROFILE_IDS)}
 
     def _save_index(self, active_config_id: str, order: list[str]) -> None:
+        if self._supabase:
+            try:
+                self._supabase.save_meta(active_config_id, order)
+            except Exception:
+                pass
         self._write_json_atomic(
             self.index_path,
             {
@@ -449,6 +631,51 @@ class ConfigManager:
                 "actualizado_en": _now_str(),
             },
         )
+
+    def _read_local_profiles(self) -> dict[str, dict[str, Any]]:
+        found: dict[str, dict[str, Any]] = {}
+        if os.path.isdir(self.profiles_dir):
+            for fname in sorted(os.listdir(self.profiles_dir)):
+                if not fname.lower().endswith(".json"):
+                    continue
+                fpath = os.path.join(self.profiles_dir, fname)
+                try:
+                    profile = self._read_json(fpath)
+                    pid = profile.get("id") or os.path.splitext(fname)[0]
+                    profile["id"] = pid
+                    profile["es_sistema"] = bool(profile.get("es_sistema") or pid in SYSTEM_PROFILE_IDS)
+                    profile["opciones"] = _sanitize_options(profile.get("opciones"))
+                    profile.setdefault("equivalencias", {})
+                    profile.setdefault("columnas", [])
+                    profile.setdefault("version", 1)
+                    found[pid] = profile
+                except Exception:
+                    continue
+        return found
+
+    def migrate_local_profiles_to_supabase(self, overwrite_existing: bool = False) -> dict[str, int]:
+        """Migra los perfiles JSON locales hacia Supabase sin sobrescribir los existentes."""
+        if not self._supabase:
+            raise RuntimeError("Supabase no está configurado (faltan SUPABASE_URL y SUPABASE_KEY).")
+        remote_rows = self._supabase.list_profiles()
+        remote_ids = {r.get("id") for r in remote_rows if r.get("id")}
+        local_map = self._read_local_profiles()
+        inserted = 0
+        skipped = 0
+        for pid, prof in local_map.items():
+            if pid in remote_ids and not overwrite_existing:
+                skipped += 1
+                continue
+            self._supabase.upsert_profile(prof)
+            inserted += 1
+        if self._supabase.get_meta() is None:
+            local_idx = self._load_index()
+            self._supabase.save_meta(
+                local_idx.get("active_config_id") or FORMATO_RD_ID,
+                local_idx.get("order") or list(local_map.keys()),
+            )
+        final_rows = self._supabase.list_profiles()
+        return {"inserted": inserted, "skipped": skipped, "total_remote": len(final_rows)}
 
     def _bootstrap_storage(self) -> None:
         """Inicializa los 3 perfiles del sistema (FORMATO RD, TRANSFERENCIA, DS) y migra perfiles personalizados previos."""
@@ -485,31 +712,50 @@ class ConfigManager:
         if not os.path.exists(self.index_path):
             self._save_index(FORMATO_RD_ID, list(SYSTEM_PROFILE_IDS))
 
+        # 4. Si Supabase está configurado, migrar automáticamente perfiles locales faltantes sin sobrescribir
+        if self._supabase:
+            try:
+                self.migrate_local_profiles_to_supabase(overwrite_existing=False)
+            except Exception:
+                pass
+
     def _discover_profiles(self) -> list[dict[str, Any]]:
-        """Descubre automáticamente todos los archivos JSON de perfiles guardados en disco."""
+        """Descubre perfiles desde Supabase (compartido) o desde archivos JSON locales (respaldo)."""
         found_map: dict[str, dict[str, Any]] = {}
-        if os.path.isdir(self.profiles_dir):
-            for fname in sorted(os.listdir(self.profiles_dir)):
-                if not fname.lower().endswith(".json"):
-                    continue
-                fpath = os.path.join(self.profiles_dir, fname)
-                try:
-                    profile = self._read_json(fpath)
-                    pid = profile.get("id") or os.path.splitext(fname)[0]
-                    profile["id"] = pid
+        if self._supabase:
+            try:
+                for profile in self._supabase.list_profiles():
+                    pid = profile.get("id")
+                    if not pid:
+                        continue
                     profile["es_sistema"] = bool(profile.get("es_sistema") or pid in SYSTEM_PROFILE_IDS)
                     profile["opciones"] = _sanitize_options(profile.get("opciones"))
                     profile.setdefault("equivalencias", {})
                     profile.setdefault("columnas", [])
+                    ver = int(profile.get("version") or 1)
+                    profile["version"] = ver
+                    self._loaded_versions[pid] = ver
                     found_map[pid] = profile
-                except Exception:
-                    continue
+            except Exception:
+                found_map = {}
+
+        if not found_map:
+            found_map = self._read_local_profiles()
+            for pid, prof in found_map.items():
+                self._loaded_versions[pid] = int(prof.get("version") or 1)
 
         # Garantizar que los 3 perfiles del sistema siempre existan
         for sys_id in SYSTEM_PROFILE_IDS:
             if sys_id not in found_map:
                 prof = build_canonical_system_profile(sys_id)
+                prof["version"] = 1
                 self._write_json_atomic(self._profile_path(sys_id), prof)
+                if self._supabase:
+                    try:
+                        self._supabase.upsert_profile(prof)
+                    except Exception:
+                        pass
+                self._loaded_versions[sys_id] = 1
                 found_map[sys_id] = prof
 
         idx = self._load_index()
@@ -634,11 +880,15 @@ class ConfigManager:
             "es_sistema": False,
             "creado_en": ts,
             "actualizado_en": ts,
+            "version": 1,
             "opciones": init_opts,
             "equivalencias": init_eqs,
             "columnas": init_cols,
         }
 
+        if self._supabase:
+            self._supabase.insert_profile(new_profile)
+        self._loaded_versions[new_id] = 1
         self._write_json_atomic(self._profile_path(new_id), new_profile)
 
         profiles = self._discover_profiles()
@@ -675,6 +925,7 @@ class ConfigManager:
 
     def rename_config(self, config_id: str, new_name: str) -> dict[str, Any]:
         """Cambia el nombre de una configuración sin alterar ninguna otra."""
+        expected_ver = self._loaded_versions.get(config_id)
         profiles = self._discover_profiles()
         target = next((p for p in profiles if p["id"] == config_id), None)
         if not target:
@@ -686,8 +937,16 @@ class ConfigManager:
             )
 
         clean_name = self._validate_unique_name(new_name, exclude_id=config_id)
+        if expected_ver is None:
+            expected_ver = int(target.get("version") or 1)
         target["nombre"] = clean_name
         target["actualizado_en"] = _now_str()
+        if self._supabase:
+            self._supabase.update_profile_optimistic(target, expected_ver)
+            self._loaded_versions[config_id] = int(target.get("version", expected_ver + 1))
+        else:
+            target["version"] = expected_ver + 1
+            self._loaded_versions[config_id] = target["version"]
         self._write_json_atomic(self._profile_path(config_id), target)
         return target
 
@@ -700,10 +959,13 @@ class ConfigManager:
         descripcion: str | None = None,
     ) -> dict[str, Any]:
         """Guarda cambios EXCLUSIVAMENTE sobre el perfil indicado (sin modificar ningún otro archivo JSON)."""
+        expected_ver = self._loaded_versions.get(config_id)
         profiles = self._discover_profiles()
         target = next((p for p in profiles if p["id"] == config_id), None)
         if not target:
             raise KeyError(f"Configuración no encontrada: {config_id}")
+        if expected_ver is None:
+            expected_ver = int(target.get("version") or 1)
 
         if nombre is not None and nombre.strip() and not target.get("es_sistema"):
             target["nombre"] = self._validate_unique_name(nombre, exclude_id=config_id)
@@ -719,6 +981,12 @@ class ConfigManager:
             target["opciones"] = _sanitize_options(opciones, base_opts=target.get("opciones"))
 
         target["actualizado_en"] = _now_str()
+        if self._supabase:
+            self._supabase.update_profile_optimistic(target, expected_ver)
+            self._loaded_versions[config_id] = int(target.get("version", expected_ver + 1))
+        else:
+            target["version"] = expected_ver + 1
+            self._loaded_versions[config_id] = target["version"]
         self._write_json_atomic(self._profile_path(config_id), target)
         return target
 
@@ -726,9 +994,15 @@ class ConfigManager:
         """Recupera los valores predeterminados del perfil seleccionado sin afectar otros perfiles."""
         if config_id in SYSTEM_PROFILE_IDS:
             fresh = build_canonical_system_profile(config_id)
+            if self._supabase:
+                saved = self._supabase.upsert_profile(fresh)
+                fresh["version"] = int(saved.get("version") or 1)
+            else:
+                fresh["version"] = 1
+            self._loaded_versions[config_id] = fresh["version"]
             self._write_json_atomic(self._profile_path(config_id), fresh)
             return fresh
-        # Para perfiles personalizados, recargar la última versión guardada en disco
+        # Para perfiles personalizados, recargar la última versión guardada
         return self.get_config(config_id)
 
     def delete_config(self, config_id: str) -> bool:
@@ -742,6 +1016,9 @@ class ConfigManager:
                 f"La configuración del sistema '{target['nombre']}' está protegida contra eliminación."
             )
 
+        if self._supabase:
+            self._supabase.delete_profile(config_id)
+        self._loaded_versions.pop(config_id, None)
         p_path = self._profile_path(config_id)
         if os.path.exists(p_path):
             os.remove(p_path)
