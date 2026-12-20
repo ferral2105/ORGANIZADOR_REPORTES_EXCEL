@@ -408,16 +408,19 @@ def _clean_secret_value(raw: Any) -> str:
 
 
 def _get_supabase_settings() -> dict[str, str] | None:
-    """Lee y sanea credenciales de Supabase desde Streamlit Secrets o variables de entorno."""
+    """Lee y sanea credenciales de Supabase desde Streamlit Secrets o variables de entorno (solo backend)."""
     raw_url = os.environ.get("SUPABASE_URL", "")
-    raw_key = os.environ.get("SUPABASE_KEY", "")
+    raw_key = os.environ.get("SUPABASE_SECRET_KEY", "") or os.environ.get("SUPABASE_KEY", "")
     try:
         import streamlit as st
         if hasattr(st, "secrets"):
             if not raw_url and "SUPABASE_URL" in st.secrets:
                 raw_url = st.secrets["SUPABASE_URL"]
-            if not raw_key and "SUPABASE_KEY" in st.secrets:
-                raw_key = st.secrets["SUPABASE_KEY"]
+            if not raw_key:
+                if "SUPABASE_SECRET_KEY" in st.secrets:
+                    raw_key = st.secrets["SUPABASE_SECRET_KEY"]
+                elif "SUPABASE_KEY" in st.secrets:
+                    raw_key = st.secrets["SUPABASE_KEY"]
     except Exception:
         pass
 
@@ -461,7 +464,7 @@ class _SupabaseProfileStorage:
         headers = {
             "apikey": self.api_key,
             "Accept": "application/json",
-            "User-Agent": "Mozilla/5.0 (compatible; OrganizadorReportesExcel/1.0)",
+            "User-Agent": "Streamlit-Backend-Python/1.0",
         }
         # Las nuevas claves secretas/publicables (sb_secret_... / sb_publishable_...) NO son JWT:
         # enviarlas en Authorization: Bearer provoca rechazo 401/403 en el gateway de Supabase.
