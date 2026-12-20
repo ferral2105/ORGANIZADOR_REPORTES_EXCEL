@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import copy
 import datetime
+import http.client
 import json
 import os
 import re
@@ -399,21 +400,41 @@ def _sanitize_columns(columnas: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sanitized
 
 
+def _clean_secret_value(raw: Any) -> str:
+    """Elimina espacios, saltos de línea, caracteres invisibles y caracteres de control."""
+    txt = str(raw or "")
+    txt = re.sub(r"[\x00-\x1f\x7f\u200b-\u200d\ufeff\s]+", "", txt)
+    return txt.strip().strip('"').strip("'")
+
+
 def _get_supabase_settings() -> dict[str, str] | None:
-    """Lee credenciales de Supabase desde Streamlit Secrets o variables de entorno (sin exponer claves)."""
-    url = os.environ.get("SUPABASE_URL", "").strip()
-    key = os.environ.get("SUPABASE_KEY", "").strip()
+    """Lee y sanea credenciales de Supabase desde Streamlit Secrets o variables de entorno."""
+    raw_url = os.environ.get("SUPABASE_URL", "")
+    raw_key = os.environ.get("SUPABASE_KEY", "")
     try:
         import streamlit as st
         if hasattr(st, "secrets"):
-            url = url or str(st.secrets.get("SUPABASE_URL", "")).strip()
-            key = key or str(st.secrets.get("SUPABASE_KEY", "")).strip()
+            if not raw_url and "SUPABASE_URL" in st.secrets:
+                raw_url = st.secrets["SUPABASE_URL"]
+            if not raw_key and "SUPABASE_KEY" in st.secrets:
+                raw_key = st.secrets["SUPABASE_KEY"]
     except Exception:
         pass
+
+    url = _clean_secret_value(raw_url)
+    key = _clean_secret_value(raw_key)
     if not url or not key:
         return None
+
+    url = re.sub(r"/rest/v1/?$", "", url.rstrip("/"), flags=re.IGNORECASE)
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError(
+            "SUPABASE_URL tiene un formato inválido. Debe ser una URL como 'https://tu-proyecto.supabase.co' "
+            "sin espacios ni saltos de línea."
+        )
     return {
-        "url": url.rstrip("/"),
+        "url": f"{parsed.scheme}://{parsed.netloc}{parsed.path.rstrip('/')}",
         "key": key,
     }
 
@@ -425,6 +446,10 @@ class _SupabaseProfileStorage:
         self.base_url = settings["url"]
         self.api_key = settings["key"]
 
+    @staticmethod
+    def _is_jwt_key(key: str) -> bool:
+        return key.startswith("eyJ") and key.count(".") == 2
+
     def _request(
         self,
         method: str,
@@ -435,20 +460,48 @@ class _SupabaseProfileStorage:
         url = f"{self.base_url}/rest/v1/{table_and_query}"
         headers = {
             "apikey": self.api_key,
-            "Authorization": f"Bearer {self.api_key}",
             "Accept": "application/json",
-            "User-Agent": "ORGANIZADOR_REPORTES_EXCEL",
+            "User-Agent": "Mozilla/5.0 (compatible; OrganizadorReportesExcel/1.0)",
         }
+        # Las nuevas claves secretas/publicables (sb_secret_... / sb_publishable_...) NO son JWT:
+        # enviarlas en Authorization: Bearer provoca rechazo 401/403 en el gateway de Supabase.
+        if self._is_jwt_key(self.api_key):
+            headers["Authorization"] = f"Bearer {self.api_key}"
         if prefer:
             headers["Prefer"] = prefer
         data = None
         if payload is not None:
             headers["Content-Type"] = "application/json"
             data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        req = urllib.request.Request(url, data=data, headers=headers, method=method)
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            raw = resp.read().decode("utf-8")
-            return json.loads(raw) if raw else []
+        try:
+            req = urllib.request.Request(url, data=data, headers=headers, method=method)
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                raw = resp.read().decode("utf-8")
+                return json.loads(raw) if raw else []
+        except http.client.InvalidURL as exc:
+            raise ValueError(
+                "Error en SUPABASE_URL: contiene caracteres inválidos o de control. "
+                "Verifique el Secret SUPABASE_URL en Streamlit Cloud (sin espacios ni saltos de línea)."
+            ) from exc
+        except urllib.error.HTTPError as exc:
+            detail = ""
+            try:
+                detail = exc.read().decode("utf-8", errors="replace")
+            except Exception:
+                detail = str(exc.reason)
+            hint = ""
+            if exc.code == 403:
+                hint = (
+                    " Verifique que SUPABASE_KEY sea la clave secreta/service_role o anon válida "
+                    "y que las políticas RLS y permisos GRANT estén aplicados en perfiles_config y perfiles_meta."
+                )
+            raise RuntimeError(
+                f"Error de Supabase ({exc.code}) en '{table_and_query.split('?')[0]}': {detail}.{hint}"
+            ) from exc
+        except urllib.error.URLError as exc:
+            raise RuntimeError(
+                f"No se pudo conectar con Supabase ({exc.reason}). Verifique SUPABASE_URL y conexión de red."
+            ) from exc
 
     def list_profiles(self) -> list[dict[str, Any]]:
         rows = self._request("GET", "perfiles_config?select=*")

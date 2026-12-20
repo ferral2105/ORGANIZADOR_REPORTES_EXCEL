@@ -27,9 +27,14 @@ CREATE TABLE IF NOT EXISTS public.perfiles_meta (
 CREATE INDEX IF NOT EXISTS idx_perfiles_config_nombre
     ON public.perfiles_config (nombre);
 
+-- Permisos de esquema y tablas para roles API de Supabase
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.perfiles_config TO anon, authenticated, service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.perfiles_meta TO anon, authenticated, service_role;
+
 -- Habilitar Row Level Security (RLS)
--- Nota: Si usas la clave `service_role` en Streamlit Secrets (recomendado para backend privado),
--- esta omite RLS automáticamente. Si usas `anon` key, habilita las políticas siguientes:
+-- Nota: Si usas la clave secreta (`sb_secret_...` o `service_role`) en Streamlit Secrets,
+-- esta omite RLS automáticamente. Si usas clave `anon`/`publishable`, aplican estas políticas:
 ALTER TABLE public.perfiles_config ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.perfiles_meta ENABLE ROW LEVEL SECURITY;
 
@@ -37,6 +42,7 @@ DROP POLICY IF EXISTS "Acceso perfiles_config" ON public.perfiles_config;
 CREATE POLICY "Acceso perfiles_config"
     ON public.perfiles_config
     FOR ALL
+    TO anon, authenticated
     USING (true)
     WITH CHECK (true);
 
@@ -44,6 +50,7 @@ DROP POLICY IF EXISTS "Acceso perfiles_meta" ON public.perfiles_meta;
 CREATE POLICY "Acceso perfiles_meta"
     ON public.perfiles_meta
     FOR ALL
+    TO anon, authenticated
     USING (true)
     WITH CHECK (true);
 
